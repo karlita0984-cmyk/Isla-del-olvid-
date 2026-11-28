@@ -124,9 +124,9 @@ function startIDO(){
  try{
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x55c9f2);scene.fog=new THREE.Fog(0x8bdcf0,88,230);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1000);
-const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('game'),antialias:true,powerPreference:'default'});
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('game'),antialias:false,powerPreference:'low-power'});
 // Perfil compatible con Safari en iPad: menos carga de GPU y sin sombras dinámicas pesadas.
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.45));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.shadow.mapSize.set(1024,1024);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x55c9f2);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.shadow.mapSize.set(1024,1024);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x55c9f2);
 const gl=renderer.getContext();
 const debugPanel=document.createElement('div');
 debugPanel.id='webgl-debug';
