@@ -283,7 +283,7 @@ const mountainPathSamples=mountainPathCurve.getPoints(180);
 const pathPositions=[],pathIndices=[];
 for(let i=0;i<mountainPathSamples.length;i++){
  const p=mountainPathSamples[i],tangent=mountainPathCurve.getTangent(i/(mountainPathSamples.length-1));
- const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize().multiplyScalar(1.9);
+ const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize().multiplyScalar(2.55);
  pathPositions.push(p.x+side.x,p.y+.18,p.z+side.z,p.x-side.x,p.y+.18,p.z-side.z);
  if(i<mountainPathSamples.length-1){const a=i*2;pathIndices.push(a,a+1,a+2,a+1,a+3,a+2);}
 }
@@ -474,7 +474,8 @@ function isBlocked(x,z){
   if(!islandDestinations.some(d=>Math.hypot(x-d.x,z-d.z)<d.r-PLAYER_RADIUS))return true;
   // El macizo bloquea el paso salvo en la franja transitable del sendero.
   const mx=x,mz=z+23.2,inside=(mx*mx)/(12.8*12.8)+(mz*mz)/(11.2*11.2)<1.08;
-  const onMountainTrail=mountainPathInfo(x,z).distance<2.05;
+  const summitLanding=Math.hypot(x,z+23.2)<3.1;
+  const onMountainTrail=mountainPathInfo(x,z).distance<2.7||summitLanding;
   const nearDungeonApproach=Math.hypot(x-altar.position.x,z-altar.position.z)<4.8;
   if(inside&&!onMountainTrail&&!nearDungeonApproach)return true;
   // Mantener el sendero despejado aunque cruce la franja de árboles exterior.
@@ -577,7 +578,7 @@ function updateDayNight(seconds){const phase=(seconds/180)*Math.PI*2,sunHeight=M
 let last=performance.now();function animate(now){requestAnimationFrame(animate);debugFrames++;debugPanel.textContent='Animación: fotograma '+debugFrames+'\\nPreparando escena…';let dt=Math.min((now-last)/1000,.04);last=now;
 let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY,r=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
 let forward=new THREE.Vector3(-Math.sin(camAngle),0,-Math.cos(camAngle)),right=new THREE.Vector3(Math.cos(camAngle),0,-Math.sin(camAngle)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));if(move.length()>0){move.normalize();if(boatMode){const speed=keys.shift||sprinting?9.5:7;player.position.x+=move.x*dt*speed;player.position.z+=move.z*dt*speed;}else{const speed=keys.shift||sprinting?8.5:5;moveWithCollisions(move.x*dt*speed,move.z*dt*speed);}player.rotation.y=Math.atan2(move.x,move.z);}if(boatMode){const origin=islandDestinations[boatOriginIsland];const od=Math.hypot(player.position.x-origin.x,player.position.z-origin.z);if(!boatLeftOrigin&&od>origin.r+3)boatLeftOrigin=true;wreck.position.set(player.position.x,-.2,player.position.z);wreck.rotation.y=player.rotation.y;wreckCollider.x=player.position.x;wreckCollider.z=player.position.z;if(boatLeftOrigin){const destination=islandDestinations.find(d=>d.id!==boatOriginIsland&&Math.hypot(player.position.x-d.x,player.position.z-d.z)<d.r-2.5);if(destination){boatMode=false;currentIsland=destination.id;player.visible=true;wreck.position.set(player.position.x+1.8,-.2,player.position.z+1.2);wreckCollider.x=wreck.position.x;wreckCollider.z=wreck.position.z;say('¡Llegaste a '+destination.name+'! Ya puedes explorar la isla.');}}}
-if(!onGround){jumpVelocity-=18*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0;onGround=true;}}const mountainGround=mountainPathInfo(player.position.x,player.position.z);const onMountainPath=mountainGround.distance<2.05;player.position.y=(onMountainPath?mountainGround.height:.55)+jumpHeight;
+if(!onGround){jumpVelocity-=18*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0;onGround=true;}}const mountainGround=mountainPathInfo(player.position.x,player.position.z);const summitLanding=Math.hypot(player.position.x,player.position.z+23.2)<3.1;const onMountainPath=mountainGround.distance<2.7||summitLanding;player.position.y=(onMountainPath?mountainGround.height:.55)+jumpHeight;
 const t=now*.001,daylight=updateDayNight(t),isNight=daylight<.28;for(const e of enemyAnimations){if(e.defeated){e.obj.visible=true;e.obj.rotation.z=1.25;e.obj.position.y=0;}else{e.obj.visible=isNight;}}const moving=move.length()>0;const stride=moving?Math.sin(now*.012)*.62:0;for(let i=0;i<2;i++){legPivots[i].rotation.x=stride*(i===0?1:-1);armPivots[i].rotation.x=-stride*(i===0?1:-1)*.72;}torso.position.y=1+(moving?Math.abs(Math.sin(now*.012))*.045:Math.sin(now*.002)*.012);head.position.y=1.72+(moving?Math.abs(Math.sin(now*.012))*.035:0);
 for(const a of animalAnimations){
  if(!a.obj.visible)continue;
