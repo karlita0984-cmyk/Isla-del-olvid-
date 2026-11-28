@@ -576,7 +576,7 @@ const runButton=document.getElementById('run');runButton.addEventListener('point
 const canvas=renderer.domElement;canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;camAngle-=(e.clientX-lastX)*.006;camPitch=Math.max(.15,Math.min(.8,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 let debugFrames=0;
-window.addEventListener('error',e=>{debugPanel.textContent='ERROR JS: '+(e.message||'desconocido')+'\\nArchivo: '+(e.filename||'')+'\\nLínea: '+(e.lineno||'?');});
+window.addEventListener('error',e=>{const stack=e.error&&e.error.stack?e.error.stack:'';debugPanel.textContent='ERROR JS: '+(e.message||'desconocido')+'\\nArchivo: '+(e.filename||'')+'\\nLínea: '+(e.lineno||'?')+'\\n'+stack;});
 window.addEventListener('unhandledrejection',e=>{debugPanel.textContent='PROMESA FALLIDA: '+String(e.reason);});
 
 const daySky=new THREE.Color(0x65c9ec),nightSky=new THREE.Color(0x101c38),dayFog=new THREE.Color(0x9bdde8),nightFog=new THREE.Color(0x17263d);
@@ -641,7 +641,7 @@ if((Math.floor(now/500)%2)===0){
 }
 }
 requestAnimationFrame(animate);loading.style.display='none';updateHud();say('Alex está listo. Explora, recolecta materiales y construye.');
-}catch(err){loadmsg.textContent='Error al iniciar: '+err.message;console.error('IDO init error',err);}
+}catch(err){const detail=(err&&err.stack)?err.stack:String(err);loadmsg.textContent='Error al iniciar: '+(err&&err.message?err.message:String(err))+' | '+detail.split('\n').slice(1,4).join(' | ');console.error('IDO init error',err);}
 }
 loadThreeAndStart();
 </script>
