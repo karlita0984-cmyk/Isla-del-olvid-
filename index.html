@@ -170,13 +170,13 @@ function rock(x,z){let o=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,0),roc
 const resources=[],swayObjects=[],worldColliders=[];
 // Seis territorios nuevos alrededor de la isla del naufragio: todos quedan dentro del océano visible.
 const islandDestinations=[
- {id:0,name:'Isla del Naufragio',biome:'Playa, selva y montañas',emoji:'🏝️',x:0,z:0,r:31.7},
- {id:1,name:'Selva Esmeralda',biome:'Bosque denso y frutos',emoji:'🌴',x:175,z:0,r:50,color:0x398b42,sand:0xe9c982,trees:9,rocks:2},
- {id:2,name:'Montañas del Eco',biome:'Picos altos y piedra',emoji:'⛰️',x:87.5,z:151.6,r:50,color:0x71816f,sand:0xcbbd9b,trees:3,rocks:8,mountains:true},
- {id:3,name:'Desierto Dorado',biome:'Dunas, cactus y ruinas',emoji:'🏜️',x:-87.5,z:151.6,r:49,color:0xc6a24f,sand:0xf0d18a,trees:0,rocks:4,desert:true},
- {id:4,name:'Isla Volcánica',biome:'Roca oscura y lava',emoji:'🌋',x:-175,z:0,r:50,color:0x4e5555,sand:0x9c7257,trees:2,rocks:8,volcano:true},
- {id:5,name:'Ruinas Antiguas',biome:'Templos y vegetación',emoji:'🏛️',x:-87.5,z:-151.6,r:50,color:0x638d55,sand:0xd8bd83,trees:5,rocks:5,ruins:true},
- {id:6,name:'Isla Glaciar',biome:'Nieve, hielo y pinos',emoji:'❄️',x:87.5,z:-151.6,r:49,color:0xb8d7d9,sand:0xe4f0ed,trees:5,rocks:3,snow:true}
+ {id:0,name:'Isla del Naufragio',biome:'Playa, selva y montañas',emoji:'🏝️',x:0,z:0,r:46.5},
+ {id:1,name:'Selva Esmeralda',biome:'Bosque denso y frutos',emoji:'🌴',x:175,z:0,r:50,color:0x398b42,sand:0xe9c982,trees:26,rocks:10},
+ {id:2,name:'Montañas del Eco',biome:'Picos altos y piedra',emoji:'⛰️',x:87.5,z:151.6,r:50,color:0x71816f,sand:0xcbbd9b,trees:16,rocks:18,mountains:true},
+ {id:3,name:'Desierto Dorado',biome:'Dunas, cactus y ruinas',emoji:'🏜️',x:-87.5,z:151.6,r:49,color:0xc6a24f,sand:0xf0d18a,trees:3,rocks:12,desert:true},
+ {id:4,name:'Isla Volcánica',biome:'Roca oscura y lava',emoji:'🌋',x:-175,z:0,r:50,color:0x4e5555,sand:0x9c7257,trees:8,rocks:18,volcano:true},
+ {id:5,name:'Ruinas Antiguas',biome:'Templos y vegetación',emoji:'🏛️',x:-87.5,z:-151.6,r:50,color:0x638d55,sand:0xd8bd83,trees:17,rocks:14,ruins:true},
+ {id:6,name:'Isla Glaciar',biome:'Nieve, hielo y pinos',emoji:'❄️',x:87.5,z:-151.6,r:49,color:0xb8d7d9,sand:0xe4f0ed,trees:17,rocks:12,snow:true}
 ];
 const islandGrounds=[];
 for(const d of islandDestinations.slice(1)){
@@ -190,8 +190,8 @@ for(const d of islandDestinations.slice(1)){
  if(d.desert){for(let i=0;i<5;i++){const dune=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat(0xd8b76a));dune.position.set((i-2)*3,.65,Math.sin(i*2)*4);dune.scale.set(3,.7,2);g.add(dune);}}
  if(d.ruins){for(let i=0;i<4;i++){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.65,2.8,.65),mat(0xb7a77e));pillar.position.set((i%2?1:-1)*3,1.9,(i<2?-2:2));pillar.castShadow=true;g.add(pillar);}const lintel=new THREE.Mesh(new THREE.BoxGeometry(7,.55,1),mat(0x9f916f));lintel.position.set(0,3.25,0);g.add(lintel);}
  if(d.snow){const snowCap=new THREE.Mesh(new THREE.CircleGeometry(d.r*.76,48),mat(0xe6f3f2));snowCap.rotation.x=-Math.PI/2;snowCap.position.y=.65;g.add(snowCap);}
- if(d.trees){for(let i=0;i<d.trees;i++){const a=i*2.399,r=d.r*.18+(i%3)*2.0,x=d.x+Math.cos(a)*r,z=d.z+Math.sin(a)*r;if(d.snow){const pine=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,1.6,7),wood);tr.position.y=.8;pine.add(tr);for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.15-k*.22,1.9,7),mat(0x315d55));c.position.y=1.7+k*.45;pine.add(c);}pine.position.set(x,.6,z);scene.add(pine);worldColliders.push({x,z,r:.6});}else tree(x,z,d.desert?.65:.72);}}
- if(d.rocks){for(let i=0;i<d.rocks;i++){const a=i*2.4,r=d.r*.25+(i%3)*2.1,x=d.x+Math.cos(a)*r,z=d.z+Math.sin(a)*r;rock(x,z);}}
+ if(d.trees){for(let i=0;i<d.trees;i++){const a=i*2.399,r=d.r*.18+((i%7)/6)*d.r*.48,x=d.x+Math.cos(a)*r,z=d.z+Math.sin(a)*r;if(d.snow){const pine=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,1.6,7),wood);tr.position.y=.8;pine.add(tr);for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.15-k*.22,1.9,7),mat(0x315d55));c.position.y=1.7+k*.45;pine.add(c);}pine.position.set(x,.6,z);scene.add(pine);worldColliders.push({x,z,r:.6});}else tree(x,z,d.desert?.65:.72);}}
+ if(d.rocks){for(let i=0;i<d.rocks;i++){const a=i*2.4,r=d.r*.20+((i%6)/5)*d.r*.52,x=d.x+Math.cos(a)*r,z=d.z+Math.sin(a)*r;rock(x,z);}}
  const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=96;const lc=labelCanvas.getContext('2d');lc.fillStyle='rgba(5,25,34,.78)';lc.roundRect(8,8,496,80,20);lc.fill();lc.font='bold 34px system-ui';lc.textAlign='center';lc.fillStyle='white';lc.fillText(d.name,256,59);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(labelCanvas),transparent:true,depthWrite:false}));label.position.set(d.x,8,d.z);label.scale.set(15,2.8,1);scene.add(label);
  islandGrounds.push({x:d.x,z:d.z,r:d.r});
 }
@@ -479,9 +479,9 @@ function isBlocked(x,z){
   // La isla es circular; esta frontera evita caminar sobre el océano.
   if(!islandDestinations.some(d=>Math.hypot(x-d.x,z-d.z)<d.r-PLAYER_RADIUS))return true;
   // El macizo bloquea el paso salvo en la franja transitable del sendero.
-  const mx=x,mz=z+23.2,inside=(mx*mx)/(12.8*12.8)+(mz*mz)/(11.2*11.2)<1.08;
-  const summitLanding=Math.hypot(x,z+23.2)<3.1;
-  const onMountainTrail=mountainPathInfo(x,z).distance<2.7||summitLanding;
+  const mx=x,mz=z+23.2,inside=(mx*mx)/(18.6*18.6)+(mz*mz)/(16.3*16.3)<1.08;
+  const summitLanding=Math.hypot(x,z+23.2)<4.8;
+  const onMountainTrail=mountainPathInfo(x,z).distance<3.85||summitLanding;
   const nearDungeonApproach=Math.hypot(x-altar.position.x,z-altar.position.z)<4.8;
   if(inside&&!onMountainTrail&&!nearDungeonApproach)return true;
   // Mantener el sendero despejado aunque cruce la franja de árboles exterior.
