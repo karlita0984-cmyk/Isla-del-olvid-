@@ -126,6 +126,7 @@ const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opac
 for(let i=0;i<9;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,9,7),cloudMat);puff.scale.set(1.25,.38,.62);puff.position.set((j-1.5)*.72,Math.sin(j*2)*.12,0);cloud.add(puff);}cloud.position.set(-35+i*9,15+(i%3)*2,-32-(i%4)*7);cloud.scale.setScalar(.8+(i%3)*.18);scene.add(cloud);}
 const skyCanvas=document.createElement('canvas');skyCanvas.width=16;skyCanvas.height=256;const skyCtx=skyCanvas.getContext('2d');const skyGrad=skyCtx.createLinearGradient(0,0,0,256);skyGrad.addColorStop(0,'#17618e');skyGrad.addColorStop(.48,'#58a9cf');skyGrad.addColorStop(1,'#d4e9dc');skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,16,256);const skyTex=new THREE.CanvasTexture(skyCanvas);const sky=new THREE.Mesh(new THREE.SphereGeometry(230,24,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false,fog:false}));sky.renderOrder=-2;scene.add(sky);
 const path=new THREE.Mesh(new THREE.RingGeometry(1.4,2.1,40),sand);path.rotation.x=-Math.PI/2;path.position.set(0,.56,3);scene.add(path);
+const resources=[],swayObjects=[],worldColliders=[];
 function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function tree(x,z,s=1){let g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.32*s,2*s,9),wood);trunk.position.y=s;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);const crownMat=Math.random()>.5?leaf:leaf2;for(let i=0;i<7;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((i===0?1.08:.62)*s,1),i%3===0?leaf2:crownMat);const a=i*Math.PI*2/6;crown.position.set(i===0?0:Math.cos(a)*.58*s,2.12*s+(i===0?.18:Math.sin(i*2)*.13)*s,i===0?0:Math.sin(a)*.58*s);crown.scale.set(1.08,1.12,.98);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}g.position.set(x,.5,z);scene.add(g);resources.push({type:'tree',obj:g,x,z});worldColliders.push({x,z,r:.68*s,obj:g});swayObjects.push({obj:g,amp:.018,speed:1.1+Math.random()});}
 function rock(x,z){let o=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,0),rockmat);o.position.set(x,.95,z);o.scale.set(1.2,.8,1);o.rotation.set(.2,.4,.3);o.castShadow=true;scene.add(o);resources.push({type:'rock',obj:o,x,z});worldColliders.push({x,z,r:.58,obj:o});}
@@ -139,7 +140,6 @@ const islandDestinations=[
  {id:5,name:'Ruinas Antiguas',biome:'Bosques antiguos y templos perdidos',emoji:'🏛️',x:-55,z:-95.3,r:27,color:0x638d55,sand:0xd8bd83,trees:24,rocks:18,ruins:true},
  {id:6,name:'Isla Glaciar',biome:'Glaciares, bosques de pinos y cavernas',emoji:'❄️',x:55,z:-95.3,r:27,color:0xb8d7d9,sand:0xe4f0ed,trees:24,rocks:15,snow:true}
 ];
-const resources=[],swayObjects=[],worldColliders=[];
 const islandGrounds=[];
 for(const d of islandDestinations.slice(1)){
  const g=new THREE.Group();g.position.set(d.x,0,d.z);scene.add(g);
