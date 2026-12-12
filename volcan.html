@@ -79,7 +79,12 @@
  <button class="build" data-build="cabin">🏠 Refugio · 6🪵 3🪨</button>
  <button class="build" data-build="fire">🔥 Fogata · 2🪵 1🪨</button>
  <button class="build" data-build="chest">📦 Almacén · 4🪵 2🪨</button>
- <button class="build" data-build="table">🛠️ Mesa de fabricación · 5🪵 2🪨</button>
+ <button class="build" data-build="table">🛠️ Mesa · 5🪵 2🪨</button>
+ <button class="build" data-build="floor">🟫 Piso · 3🪵</button>
+ <button class="build" data-build="wall">🪵 Pared · 3🪵</button>
+ <button class="build" data-build="roof">🏠 Techo · 4🪵</button>
+ <button class="build" data-build="door">🚪 Puerta · 4🪵</button>
+ <button class="build" data-build="stairs">🪜 Escaleras · 5🪵</button>
  <button class="build" data-build="cancel">✕ Cerrar</button>
 </div>
 <div id="touch" aria-label="Joystick de movimiento">
@@ -498,10 +503,25 @@ function attackAnimal(){
 }
 
 function toggleBuild(){buildMode=!buildMode;document.getElementById('buildmenu').style.display=buildMode?'flex':'none';say(buildMode?'Elige una construcción y colócala frente a Alex.':'Modo construcción cerrado.');}
-function build(type){if(type==='cancel'){buildMode=false;selected=null;document.getElementById('buildmenu').style.display='none';say('Construcción cancelada.');return;}selected=type;buildMode=true;document.getElementById('buildmenu').style.display='none';let labels={cabin:'refugio',fire:'fogata',chest:'almacén',table:'mesa de fabricación'};if(type==='table'){placeSelected();return;}say('Plano de '+labels[type]+' seleccionado. Acércate a un sitio libre y pulsa E para colocarlo.');}
-function placeSelected(){if(!selected)return;let costs={cabin:[6,3],fire:[2,1],chest:[4,2],table:[5,2]},c=costs[selected];if(woodCount<c[0]||stoneCount<c[1]){say('Materiales insuficientes: necesitas '+c[0]+' madera y '+c[1]+' piedra.');return;}let x=player.position.x-Math.sin(player.rotation.y)*2.8,z=player.position.z-Math.cos(player.rotation.y)*2.8;
+function build(type){if(type==='cancel'){buildMode=false;selected=null;document.getElementById('buildmenu').style.display='none';say('Construcción cancelada.');return;}selected=type;buildMode=true;document.getElementById('buildmenu').style.display='none';let labels={cabin:'refugio',fire:'fogata',chest:'almacén',table:'mesa de fabricación',floor:'piso de madera',wall:'pared de madera',roof:'techo de madera',door:'puerta de madera',stairs:'escaleras de madera'};if(type==='table'){placeSelected();return;}say('Plano de '+labels[type]+' seleccionado. Acércate a un sitio libre y pulsa E para colocarlo.');}
+function placeSelected(){if(!selected)return;let costs={cabin:[6,3],fire:[2,1],chest:[4,2],table:[5,2],floor:[3,0],wall:[3,0],roof:[4,0],door:[4,0],stairs:[5,0]},c=costs[selected];if(woodCount<c[0]||stoneCount<c[1]){say('Materiales insuficientes: necesitas '+c[0]+' madera y '+c[1]+' piedra.');return;}let x=player.position.x-Math.sin(player.rotation.y)*2.8,z=player.position.z-Math.cos(player.rotation.y)*2.8;
 if(Math.hypot(x,z)>(selected==='cabin'?11.8:13.5)){say('Ese lugar está fuera de la zona construible.');return;}
-if(selected==='cabin'){
+if(['floor','wall','roof','door','stairs'].includes(selected)){
+ const timber=wood,trim=mat(0x654126),roofMat=mat(0x80502f);
+ const face=player.rotation.y,frontX=-Math.sin(face),frontZ=-Math.cos(face),sideX=Math.cos(face),sideZ=-Math.sin(face);
+ if(selected==='floor'){box(x,.66,z,3.2,.18,3.2,timber);}
+ if(selected==='wall'){const w=box(x,1.85,z,3.2,2.35,.2,timber);w.rotation.y=face;buildingWalls.push({x,z,hx:Math.abs(sideX)*1.62+.12,hz:Math.abs(sideZ)*1.62+.12});}
+ if(selected==='roof'){const r=box(x,3.08,z,3.35,.22,3.35,roofMat);}
+ if(selected==='door'){
+  const left=box(x-sideX*.72,1.85,z-sideZ*.72,1.05,2.35,.2,timber),right=box(x+sideX*.72,1.85,z+sideZ*.72,1.05,2.35,.2,timber),lintel=box(x,3.0,z,3.2,.25,.2,trim);
+  left.rotation.y=right.rotation.y=lintel.rotation.y=face;
+  const leaf=box(x,1.55,z,1.28,1.72,.12,trim);leaf.rotation.y=face;
+  buildingWalls.push({x,z,hx:Math.abs(sideX)*.68+.1,hz:Math.abs(sideZ)*.68+.1});
+ }
+ if(selected==='stairs'){
+  for(let i=0;i<5;i++){const step=box(x+frontX*(i*.48-0.95),.72+i*.28,z+frontZ*(i*.48-0.95),1.65,.18,.58,timber);step.rotation.y=face;}
+ }
+}else if(selected==='cabin'){
  // Refugio ampliado: planta 5.2 x 4.6, paredes altas y techo ancho.
  const wall=wood,roof=mat(0x75422a),trim=mat(0x39291f),glass=mat(0x8bc8cf);
  box(x,.64,z,5.2,.22,4.6,trim);
@@ -538,7 +558,7 @@ if(selected==='table'){
 }
 if(selected==='fire'){let base=new THREE.Mesh(new THREE.CylinderGeometry(.65,.75,.18,10),rockmat);base.position.set(x,.62,z);scene.add(base);for(let i=0;i<5;i++){let log=box(x-.35+i*.17,.78,z,.85,.13,.13,wood);log.rotation.y=i*.5;}let flame=new THREE.Mesh(new THREE.ConeGeometry(.32,.9,8),new THREE.MeshBasicMaterial({color:0xff8b20}));flame.position.set(x,1.15,z);scene.add(flame);}
 if(selected==='chest'){box(x,.85,z,1.3,.7,1,wood);box(x,1.25,z,1.35,.2,1.05,mat(0xb27a36));box(x,1.05,z+.52,.12,.25,.04,mat(0xd9b45a));}
-if(selected!=='cabin'&&selected!=='table')worldColliders.push({x,z,r:selected==='fire'?.82:.9});woodCount-=c[0];stoneCount-=c[1];updateHud();say(selected==='cabin'?'¡Refugio listo! La puerta está libre: entra caminando por el frente.':'¡Construcción terminada!');selected=null;buildMode=false;}
+if(!['cabin','table','wall','door'].includes(selected))worldColliders.push({x,z,r:selected==='fire'?.82:.9});woodCount-=c[0];stoneCount-=c[1];updateHud();say(selected==='cabin'?'¡Refugio listo! La puerta está libre: entra caminando por el frente.':({floor:'¡Piso colocado!',wall:'¡Pared colocada!',roof:'¡Techo colocado!',door:'¡Puerta colocada!',stairs:'¡Escaleras colocadas!'}[selected]||'¡Construcción terminada!'));selected=null;buildMode=false;}
 const recipes=[
  {id:'axe',name:'🪓 Hacha de piedra',cost:[3,2],desc:'Herramienta para conseguir madera.'},
  {id:'pickaxe',name:'⛏️ Pico de piedra',cost:[3,3],desc:'Herramienta para extraer piedra.'},
