@@ -233,6 +233,65 @@ const mountainExitMark=new THREE.Mesh(new THREE.TorusGeometry(.8,.12,7,16),new T
 const mountainChest=new THREE.Group();const mountainChestBody=new THREE.Mesh(new THREE.BoxGeometry(1.4,.72,.9),wood);mountainChestBody.position.set(80,.55,-5.8);mountainChest.add(mountainChestBody);const mountainChestLid=new THREE.Mesh(new THREE.BoxGeometry(1.46,.24,.96),mat(0x9b713c));mountainChestLid.position.set(80,1,-5.8);mountainChest.add(mountainChestLid);const mountainChestLock=new THREE.Mesh(new THREE.BoxGeometry(.16,.28,.08),mat(0xd7b95f));mountainChestLock.position.set(80,.78,-6.28);mountainChest.add(mountainChestLock);mountainDungeon.add(mountainChest);
 for(const [x,z] of [[-6,-7],[6,-7],[-6,6],[6,6]]){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.38,0),mat(0x8a9da6));crystal.position.set(80+x,1.25,z);crystal.scale.set(.8,1.7,.8);mountainDungeon.add(crystal);}
 
+// Sistema de mazmorras: tres salas, acertijo de runas, cofre y jefe propio por isla.
+const completedDungeonIds=new Set();
+const dungeonConfigs=[
+ {id:0,islandId:0,name:'Cueva del Guardián',boss:'Guardián de piedra',hp:3,color:0x87938d,reward:[4,5,2]},
+ {id:1,islandId:1,name:'Templo de la Selva',boss:'Bestia ancestral',hp:4,color:0x4f9a48,reward:[5,4,3]},
+ {id:2,islandId:2,name:'Cripta de las Cumbres',boss:'Coloso de roca',hp:5,color:0x7c858d,reward:[6,7,2]},
+ {id:3,islandId:3,name:'Tumbas del Desierto',boss:'Escorpión real',hp:6,color:0xc28c43,reward:[7,5,4]},
+ {id:4,islandId:4,name:'Corazón Volcánico',boss:'Señor de magma',hp:14,color:0xd94a26,reward:[14,12,8],final:true},
+ {id:5,islandId:5,name:'Santuario de las Ruinas',boss:'Centinela antiguo',hp:8,color:0x9a8865,reward:[9,8,5]},
+ {id:6,islandId:6,name:'Santuario Glaciar',boss:'Titán de hielo',hp:10,color:0x83c7d4,reward:[11,10,6]}
+];
+const dungeonStates={};
+const dungeonEntrances={};
+function dungeonBlock(group,x,y,z,sx,sy,sz,material){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o;}
+for(const cfg of dungeonConfigs){
+ const islandData=islandDestinations[cfg.islandId],entry=cfg.islandId===0?{x:0,z:-21.15}:{x:islandData.x,z:islandData.z-5.5};
+ dungeonEntrances[cfg.islandId]=entry;
+ if(cfg.islandId!==0){
+  const arch=new THREE.Group(),stone=mat(cfg.final?0x4c3430:0x626d68),glow=new THREE.MeshStandardMaterial({color:cfg.color,emissive:cfg.color,emissiveIntensity:.7});
+  for(const side of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.55,3.5,.65),stone);p.position.set(entry.x+side*1.55,1.75,entry.z);p.castShadow=true;arch.add(p);}
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(3.65,.65,.75),stone);lintel.position.set(entry.x,3.45,entry.z);arch.add(lintel);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.08,.12,8,28),glow);ring.position.set(entry.x,1.9,entry.z+.43);arch.add(ring);scene.add(arch);
+ }
+ const baseX=300+cfg.id*55,group=new THREE.Group();group.visible=false;scene.add(group);
+ const floorMat=mat(cfg.id===4?0x49332f:cfg.color===0x83c7d4?0x536b72:0x424a48),wallMat=mat(cfg.id===4?0x57403a:0x555e5a),trimMat=mat(cfg.color);
+ for(const roomZ of [0,-20,-40]){dungeonBlock(group,baseX,.0,roomZ,20,.55,18,floorMat);}
+ dungeonBlock(group,baseX,.0,-10,5,.5,4,floorMat);dungeonBlock(group,baseX,.0,-30,5,.5,4,floorMat);
+ dungeonBlock(group,baseX-10,3,-20,.7,6,58,wallMat);dungeonBlock(group,baseX+10,3,-20,.7,6,58,wallMat);
+ dungeonBlock(group,baseX-6,3,9,8,6,.7,wallMat);dungeonBlock(group,baseX+6,3,9,8,6,.7,wallMat);
+ dungeonBlock(group,baseX,3,-49,20,6,.7,wallMat);
+ for(let i=0;i<6;i++){const p=dungeonBlock(group,baseX+((i%3)-1)*5,1.5,-18-Math.floor(i/3)*4,.7,3,.7,wallMat);p.rotation.y=i*.4;}
+ const gate1=dungeonBlock(group,baseX,2.4,-10,5,4,.5,trimMat),gate2=dungeonBlock(group,baseX,2.4,-30,5,4,.5,trimMat);
+ const switches=[];
+ for(let i=0;i<3;i++){const x=baseX+(i-1)*5,z=-2.2,ped=dungeonBlock(group,x,.65,z,1.1,1.3,1.1,wallMat),orb=new THREE.Mesh(new THREE.OctahedronGeometry(.48,1),new THREE.MeshStandardMaterial({color:0x63716e,emissive:0x182321,emissiveIntensity:.5}));orb.position.set(x,1.55,z);orb.castShadow=true;group.add(orb);switches.push({x,z,orb,activated:false});}
+ const chest=new THREE.Group();dungeonBlock(chest,baseX,.55,-20,1.5,.75,1.05,wood);dungeonBlock(chest,baseX,1.05,-20,1.58,.25,1.12,mat(0xb18443));group.add(chest);
+ const boss=new THREE.Group(),bossMat=mat(cfg.color),darkMat=mat(0x252a2a),eyeMat=new THREE.MeshBasicMaterial({color:0xffd16c});
+ const torso=new THREE.Mesh(new THREE.SphereGeometry(1.05,14,12),bossMat);torso.scale.set(1.2,1.35,.9);torso.position.y=1.55;boss.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.68,12,10),bossMat);head.position.set(0,2.85,.25);boss.add(head);
+ for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,7),wallMat);horn.position.set(side*.48,3.5,.18);horn.rotation.z=side*-.35;boss.add(horn);const eye=new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),eyeMat);eye.position.set(side*.27,2.9,.82);boss.add(eye);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.75,4,8),bossMat);arm.position.set(side*1.12,1.65,.08);arm.rotation.z=side*.28;boss.add(arm);}
+ for(let i=0;i<4;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.18,.65,6),wallMat);spike.position.set((i-1.5)*.42,2.45,-.55);spike.rotation.x=-.35;boss.add(spike);}
+ boss.position.set(baseX,.55,-42.2);boss.traverse(o=>{if(o.isMesh)o.castShadow=true});group.add(boss);
+ const exitRing=new THREE.Mesh(new THREE.TorusGeometry(.95,.13,8,24),new THREE.MeshBasicMaterial({color:0x74e2cf}));exitRing.position.set(baseX,1.1,7.6);group.add(exitRing);
+ const state={cfg,baseX,group,gate1,gate2,switches,chest,boss,bossHp:cfg.hp,bossDefeated:false,chestOpened:false,puzzleSolved:false,nextAttack:0};
+ dungeonStates[cfg.islandId]=state;
+}
+function refreshIslandLocks(){
+ const buttons=document.querySelectorAll('.islandchoice');
+ for(const b of buttons){const id=Number(b.dataset.island);const locked=id===4&&completedDungeonIds.size<6;b.disabled=locked;b.style.opacity=locked?'.42':'1';b.title=locked?'Derrota a los seis guardianes para desbloquear el volcán':'';}
+ const status=document.getElementById('dungeonprogress');if(status)status.textContent='Guardianes derrotados: '+[0,1,2,3,5,6].filter(id=>completedDungeonIds.has(id)).length+'/6 · Volcán: '+(completedDungeonIds.size>=6?'desbloqueado':'sellado');
+}
+function enterDungeon(id){
+ const st=dungeonStates[id];if(!st)return;
+ if(id===4&&completedDungeonIds.size<6){say('El volcán sigue sellado. Primero derrota a los seis guardianes.');return;}
+ if(id===0&&!dungeonOpen){say('El sello de la montaña está cerrado. Busca la Piedra del Recuerdo.');return;}
+ activeDungeonId=id;inMountainDungeon=true;st.group.visible=true;sky.visible=false;returnPosition.copy(player.position);player.position.set(st.baseX,.55,6.2);player.rotation.y=0;camAngle=0;
+ say(st.cfg.name+': activa las tres runas, abre el cofre y vence a '+st.cfg.boss+'.');
+}
+
+
 // Relieve nuevo: lomas suaves que rompen la apariencia plana del centro de la isla.
 const hillMat=mat(0x43894a),hillLight=mat(0x579b50);
 for(let i=0;i<9;i++){const a=i*2.399963,r=8.5+(i%3)*2.15,x=Math.cos(a)*r,z=Math.sin(a)*r;const hill=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),i%2?hillMat:hillLight);hill.position.set(x,.48+(i%3)*.12,z);hill.scale.set(3.1+(i%2)*.55,.62+(i%3)*.12,2.5+(i%4)*.28);hill.rotation.y=a;hill.receiveShadow=true;hill.castShadow=true;scene.add(hill);}
