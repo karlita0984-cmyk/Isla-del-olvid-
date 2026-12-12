@@ -85,7 +85,7 @@
 <div id="touch" aria-label="Joystick de movimiento">
  <div id="joystickBase"><div id="joystickKnob"></div></div>
 </div>
-<div id="actions"><button class="touchbtn" id="interact">E<br>USAR</button><button class="touchbtn" id="eat">🍎<br>COMER</button><button class="touchbtn" id="build">B<br>ARMAR</button><span id="combatPair"><button class="touchbtn" id="attack">⚔️<br>ATACAR</button><button class="touchbtn" id="jump">⬆️<br>SALTAR</button><button class="touchbtn" id="sprint">🏃<br>CORRER</button></span></div>
+<div id="actions"><button class="touchbtn" id="interact">E<br>USAR</button><button class="touchbtn" id="eat">🍎<br>COMER</button><button class="touchbtn" id="build">B<br>ARMAR</button><span id="combatPair"><button class="touchbtn" id="attack">⚔️<br>ATACAR</button><button class="touchbtn" id="jump">⬆️<br>SALTAR</button><button class="touchbtn" id="sprint">🏃<br>CORRER</button><button class="touchbtn" id="crouch">⬇️<br>AGACHAR</button></span></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -552,7 +552,7 @@ function craft(r){if(woodCount<r.cost[0]||stoneCount<r.cost[1]){say('No tienes m
 document.getElementById('closecraft').onclick=closeCraft;renderInventory();
 document.querySelectorAll('.build').forEach(b=>b.addEventListener('click',()=>build(b.dataset.build)));
 function jump(){if(!onGround||gameOver)return;jumpVelocity=7.2;onGround=false;say('¡Salto!');}
-let sprintTouch=false;const sprintButton=document.getElementById('sprint');sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();sprintTouch=true;sprintButton.classList.add('active')});function stopSprint(){sprintTouch=false;sprintButton.classList.remove('active')}sprintButton.addEventListener('pointerup',stopSprint);sprintButton.addEventListener('pointercancel',stopSprint);sprintButton.addEventListener('lostpointercapture',stopSprint);addEventListener('blur',stopSprint);
+let sprintTouch=false,crouchTouch=false;const crouchButton=document.getElementById('crouch');function setCrouch(on){crouchTouch=on;crouchButton.classList.toggle('active',on)}crouchButton.addEventListener('pointerdown',e=>{e.preventDefault();setCrouch(true)});function stopCrouch(){setCrouch(false)}crouchButton.addEventListener('pointerup',stopCrouch);crouchButton.addEventListener('pointercancel',stopCrouch);crouchButton.addEventListener('lostpointercapture',stopCrouch);addEventListener('blur',stopCrouch);const sprintButton=document.getElementById('sprint');sprintButton.addEventListener('pointerdown',e=>{e.preventDefault();sprintTouch=true;sprintButton.classList.add('active')});function stopSprint(){sprintTouch=false;sprintButton.classList.remove('active')}sprintButton.addEventListener('pointerup',stopSprint);sprintButton.addEventListener('pointercancel',stopSprint);sprintButton.addEventListener('lostpointercapture',stopSprint);addEventListener('blur',stopSprint);
 function keydown(e){let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(k===' '||k==='arrowup'&&e.repeat===false&&e.shiftKey)jump();if(k==='e')interact();if(k==='g')attackAnimal();if(k==='f')eat();if(k==='i')window.toggleInventory();if(k==='b')toggleBuild();if(k==='escape')closeCraft();if(k==='1')build('cabin');if(k==='2')build('fire');if(k==='3')build('chest');}
 addEventListener('keydown',keydown);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // Joystick analógico: movimiento continuo en 360 grados para pantallas táctiles.
@@ -567,8 +567,8 @@ const canvas=renderer.domElement;canvas.addEventListener('contextmenu',e=>e.prev
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;
 let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY,r=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
-let forward=new THREE.Vector3(-Math.sin(camAngle),0,-Math.cos(camAngle)),right=new THREE.Vector3(Math.cos(camAngle),0,-Math.sin(camAngle)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));if(move.length()>0){move.normalize();moveWithCollisions(move.x*dt*(sprintTouch||keys.control?8:keys.shift?2.5:5),move.z*dt*(sprintTouch||keys.control?8:keys.shift?2.5:5));player.rotation.y=Math.atan2(move.x,move.z);}
-if(!onGround){jumpVelocity-=18*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0;onGround=true;}}player.position.y=.55+jumpHeight;player.scale.y=keys.shift?.72:1;
+let forward=new THREE.Vector3(-Math.sin(camAngle),0,-Math.cos(camAngle)),right=new THREE.Vector3(Math.cos(camAngle),0,-Math.sin(camAngle)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));if(move.length()>0){move.normalize();moveWithCollisions(move.x*dt*(sprintTouch||keys.control?8:(crouchTouch||keys.shift)?2.5:5),move.z*dt*(sprintTouch||keys.control?8:(crouchTouch||keys.shift)?2.5:5));player.rotation.y=Math.atan2(move.x,move.z);}
+if(!onGround){jumpVelocity-=18*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0;onGround=true;}}player.position.y=.55+jumpHeight;player.scale.y=(keys.shift||crouchTouch)?.72:1;
 const t=now*.001;const moving=move.length()>0;const stride=moving?Math.sin(now*.012)*.62:0;for(let i=0;i<2;i++){legPivots[i].rotation.x=stride*(i===0?1:-1);armPivots[i].rotation.x=-stride*(i===0?1:-1)*.72;}body.position.y=1+(moving?Math.abs(Math.sin(now*.012))*.045:Math.sin(now*.002)*.012);head.position.y=1.72+(moving?Math.abs(Math.sin(now*.012))*.035:0);
 for(const a of animalAnimations){
  if(!a.obj.visible)continue;
