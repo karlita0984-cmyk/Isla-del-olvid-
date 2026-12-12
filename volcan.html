@@ -139,6 +139,7 @@ const islandDestinations=[
  {id:5,name:'Ruinas Antiguas',biome:'Bosques antiguos y templos perdidos',emoji:'🏛️',x:-55,z:-95.3,r:27,color:0x638d55,sand:0xd8bd83,trees:24,rocks:18,ruins:true},
  {id:6,name:'Isla Glaciar',biome:'Glaciares, bosques de pinos y cavernas',emoji:'❄️',x:55,z:-95.3,r:27,color:0xb8d7d9,sand:0xe4f0ed,trees:24,rocks:15,snow:true}
 ];
+const resources=[],swayObjects=[],worldColliders=[];
 const islandGrounds=[];
 for(const d of islandDestinations.slice(1)){
  const g=new THREE.Group();g.position.set(d.x,0,d.z);scene.add(g);
@@ -156,7 +157,6 @@ for(const d of islandDestinations.slice(1)){
  const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=96;const lc=labelCanvas.getContext('2d');lc.fillStyle='rgba(5,25,34,.78)';lc.roundRect(8,8,496,80,20);lc.fill();lc.font='bold 34px system-ui';lc.textAlign='center';lc.fillStyle='white';lc.fillText(d.name,256,59);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(labelCanvas),transparent:true,depthWrite:false}));label.position.set(d.x,8,d.z);label.scale.set(19,3.4,1);scene.add(label);
  islandGrounds.push({x:d.x,z:d.z,r:d.r});
 }
-const resources=[],swayObjects=[],worldColliders=[];
 [[-8,-6],[-10,0],[-7,7],[7,-7],[10,-1],[7,7],[0,-10],[12,4],[-12,4]].forEach((p,i)=>tree(p[0],p[1],.8+(i%3)*.13));
 [[-5,-2],[5,-4],[9,5],[-9,5],[2,10]].forEach(p=>rock(...p));
 // Vegetación y fauna de la primera isla
