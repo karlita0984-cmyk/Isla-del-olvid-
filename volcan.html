@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Isla del Olvido — Demo 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102c38;color:#fff;font-family:system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#game{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:12px 12px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#09202bcc;border:1px solid #ffffff35;border-radius:13px;padding:9px 12px;box-shadow:0 4px 18px #0004;font-size:13px}
+#stats{line-height:1.65}#help{max-width:280px;text-align:right}
+#message{position:fixed;left:50%;top:20%;transform:translateX(-50%);background:#09202ddd;border:1px solid #ffffff55;border-radius:12px;padding:10px 15px;display:none;text-align:center;max-width:85%;pointer-events:none}
+#buildmenu{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:none;gap:8px;flex-wrap:wrap;justify-content:center;width:min(94%,520px)}
+.build{border:1px solid #ffffff55;background:#123b48ee;color:white;border-radius:12px;padding:10px 13px;font-weight:700;font-size:13px;touch-action:manipulation}
+.build:active{background:#28766e}
+#touch{position:fixed;bottom:18px;left:14px;display:none;gap:8px;align-items:end}
+.pad{display:grid;grid-template-columns:44px 44px 44px;grid-template-rows:44px 44px 44px;gap:4px}
+.touchbtn{width:44px;height:44px;border:1px solid #ffffff66;background:#09202bbb;color:white;border-radius:12px;font-size:18px;font-weight:bold;touch-action:none}
+#actions{position:fixed;right:14px;bottom:22px;display:none;gap:9px}
+#actions .touchbtn{width:60px;height:60px;font-size:12px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#163d50,#0a202c);z-index:5;text-align:center;padding:25px}
+#loading small{display:block;opacity:.8;margin-top:8px}
+@media(pointer:coarse){#touch,#actions{display:flex}#help{display:none}}
+</style>
+</head>
+<body>
+<div id="loading"><div><h2>🏝️ Isla del Olvido</h2><div>Preparando la isla en 3D…</div><small>Actualización 2 · Volcán y mazmorra</small><small id="loadmsg">Cargando motor gráfico</small></div></div>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="panel" id="stats">🪵 Madera: <b id="wood">0</b><br>🪨 Piedra: <b id="stone">0</b><br>🍓 Comida: <b id="food">0</b><br>📍 <span id="place">Playa del naufragio</span></div>
+ <div class="panel" id="help">WASD / flechas: moverse<br>E: recolectar, investigar o entrar<br>B: construir · 1/2/3: elegir edificio<br>Arrastra para girar la cámara</div>
+</div>
+<div id="message"></div>
+<div id="buildmenu">
+ <button class="build" data-build="cabin">🏠 Refugio · 6🪵 3🪨</button>
+ <button class="build" data-build="fire">🔥 Fogata · 2🪵 1🪨</button>
+ <button class="build" data-build="chest">📦 Almacén · 4🪵 2🪨</button>
+ <button class="build" data-build="cancel">✕ Cerrar</button>
+</div>
+<div id="touch">
+ <div class="pad">
+  <span></span><button class="touchbtn" data-dir="forward">▲</button><span></span>
+  <button class="touchbtn" data-dir="left">◀</button><button class="touchbtn" data-dir="back">▼</button><button class="touchbtn" data-dir="right">▶</button>
+  <span></span><span></span><span></span>
+ </div>
+</div>
+<div id="actions"><button class="touchbtn" id="interact">E<br>USAR</button><button class="touchbtn" id="build">B<br>ARMAR</button></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const loading=document.getElementById('loading'),loadmsg=document.getElementById('loadmsg');
+if(!window.THREE){loadmsg.textContent='No se pudo cargar el motor 3D. Revisa tu conexión e intenta recargar.';return;}
+try{
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x79c8df);scene.fog=new THREE.Fog(0x79c8df,28,112);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('game'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.HemisphereLight(0xdff7ff,0x496044,2));
+const sun=new THREE.DirectionalLight(0xfff1cf,2.2);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.bias=-0.00025;scene.add(sun);
+const mat=(c,rough=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+const sand=mat(0xe6c98b),grass=mat(0x4d9855),darkgrass=mat(0x367447),wood=mat(0x80502d),leaf=mat(0x24794b),leaf2=mat(0x3a9859),rockmat=mat(0x777e7e),water= new THREE.MeshStandardMaterial({color:0x208db0,roughness:.3,metalness:.1});
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(300,300),water);ocean.rotation.x=-Math.PI/2;ocean.position.y=-.55;scene.add(ocean);
+
+// ACTUALIZACIÓN 1: horizonte oceánico amplio e islas lejanas casi ocultas por la bruma.
+// Son siluetas decorativas: todavía no se pueden visitar desde esta demo.
+function distantIsland(x,z,scale=1){
+ const group=new THREE.Group();
+ const shoreMat=new THREE.MeshStandardMaterial({color:0x536d68,roughness:1,transparent:true,opacity:.62,fog:true});
+ const ridgeMat=new THREE.MeshStandardMaterial({color:0x465e5a,roughness:1,transparent:true,opacity:.48,fog:true});
+ const base=new THREE.Mesh(new THREE.SphereGeometry(1,18,10),shoreMat);
+ base.scale.set(9*scale,.48*scale,4.8*scale);
+ base.position.y=-.18;
+ group.add(base);
+ const peaks=[[-3.2,1.1,0.8],[0,1.8,-.3],[3.1,1.25,.5]];
+ peaks.forEach(([px,h,pz],i)=>{
+   const peak=new THREE.Mesh(new THREE.ConeGeometry((2.2-i*.18)*scale,h*scale,7),ridgeMat);
+   peak.position.set(px*scale,h*.42*scale,pz*scale);
+   group.add(peak);
+ });
+ group.position.set(x,-.08,z);
+ scene.add(group);
+}
+distantIsland(-57,-72,1.05);
+distantIsland(72,-88,.82);
+distantIsland(86,48,.72);
+distantIsland(-92,35,.9);
+// Isla 1: silueta irregular inspirada en la referencia aérea (no es un disco).
+// La costa tiene una bahía al sur, un hombro ancho al norte y una península oriental.
+const islandOutline=[[-10,-12],[-5,-14],[2,-13],[8,-11],[12,-7],[14,-2],[13,3],[15,7],[12,11],[7,13],[1,14],[-5,13],[-10,10],[-13,6],[-14,1],[-13,-5],[-12,-9]];
+function islandShape(scale=1){const sh=new THREE.Shape();islandOutline.forEach(([x,z],i)=>{const X=x*scale,Z=z*scale;if(i===0)sh.moveTo(X,Z);else sh.lineTo(X,Z);});sh.closePath();return sh;}
+const cliff=new THREE.Mesh(new THREE.ExtrudeGeometry(islandShape(1),{depth:1.25,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.18,bevelThickness:.18}),mat(0x66513b));cliff.rotation.x=-Math.PI/2;cliff.position.y=-.7;cliff.receiveShadow=true;scene.add(cliff);
+const beach=new THREE.Mesh(new THREE.ShapeGeometry(islandShape(.99),32),sand);beach.rotation.x=-Math.PI/2;beach.position.y=.32;beach.receiveShadow=true;scene.add(beach);
+const inner=new THREE.Mesh(new THREE.ShapeGeometry(islandShape(.86),32),grass);inner.rotation.x=-Math.PI/2;inner.position.y=.39;inner.receiveShadow=true;scene.add(inner);
+// Elevaciones bajas y una loma central para que la isla tenga relieve al recorrerla.
+function hill(x,z,sx,sy,sz,color=0x477b42){const h=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),mat(color));h.position.set(x,.35+sy*.55,z);h.scale.set(sx,sy,sz);h.castShadow=true;h.receiveShadow=true;scene.add(h);return h;}
+hill(-1,-2,5.2,1.9,4.2,0x4b8545);hill(6,-5,3.2,1.15,3.6,0x3f7540);hill(-7,5,3.4,.9,2.8,0x4d8a4b);
+// Senderos claros que conectan la playa, el interior y el punto de interés central.
+function trail(points,width=.42){const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,.51,z)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,70,width,7,false),sand);mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);}
+trail([[0,12],[-1,8],[-3,5],[-1,1],[1,-2],[0,-6],[2,-10]],.42);
+trail([[-12,1],[-8,1],[-5,0],[-2,-2],[2,-2],[6,-1],[10,2]],.34);
+// Laguna interior y pequeños claros de agua para orientar la exploración.
+const lagoon=new THREE.Mesh(new THREE.CircleGeometry(2.15,40),water);lagoon.rotation.x=-Math.PI/2;lagoon.position.set(3,.47,2);scene.add(lagoon);
+const pond2=new THREE.Mesh(new THREE.CircleGeometry(1.05,32),water);pond2.rotation.x=-Math.PI/2;pond2.position.set(-5,.45,5);scene.add(pond2);
+function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function tree(x,z,s=1){let g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.32*s,2*s,8),wood);trunk.position.y=s;trunk.castShadow=true;g.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.05*s,10,8),Math.random()>.5?leaf:leaf2);crown.position.y=2.2*s;crown.scale.set(1,1.1,1);crown.castShadow=true;g.add(crown);g.position.set(x,.5,z);scene.add(g);resources.push({type:'tree',obj:g,x,z});swayObjects.push({obj:g,amp:.018,speed:1.1+Math.random()});}
+function rock(x,z){let o=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,0),rockmat);o.position.set(x,.95,z);o.scale.set(1.2,.8,1);o.rotation.set(.2,.4,.3);o.castShadow=true;scene.add(o);resources.push({type:'rock',obj:o,x,z});}
+const resources=[],swayObjects=[];
+[[-8,-6],[-10,0],[-7,7],[7,-7],[10,-1],[7,7],[0,-10],[12,4],[-12,4]].forEach((p,i)=>tree(p[0],p[1],.8+(i%3)*.13));
+[[-5,-2],[5,-4],[9,5],[-9,5],[2,10]].forEach(p=>rock(...p));
+// Vegetación y fauna estáticas de la primera isla (sin animaciones)
+function palm(x,z,s=1){
+ const g=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.27*s,3.1*s,8),wood);trunk.position.y=1.55*s;trunk.rotation.z=-.12;trunk.castShadow=true;g.add(trunk);
+ for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const fr=new THREE.Mesh(new THREE.ConeGeometry(.22*s,2.0*s,5),i%2?leaf:leaf2);fr.position.set(Math.cos(a)*.82*s,3.05*s,Math.sin(a)*.82*s);fr.rotation.z=-Math.cos(a)*.85;fr.rotation.x=Math.sin(a)*.85;fr.castShadow=true;g.add(fr);}
+ g.position.set(x,.5,z);scene.add(g);swayObjects.push({obj:g,amp:.035,speed:1.4+Math.random()});
+}
+function shrub(x,z,s=1){const g=new THREE.Group();for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.48*s,8,6),i%2?leaf:leaf2);b.position.set((i-1)*.38*s,.35*s+(i===1?.15*s:0),0);b.castShadow=true;g.add(b);}g.position.set(x,.5,z);scene.add(g);}
+function fern(x,z,s=1){const g=new THREE.Group();for(let i=0;i<7;i++){const a=i*Math.PI*2/7;const fr=new THREE.Mesh(new THREE.ConeGeometry(.12*s,1.25*s,5),leaf2);fr.position.set(Math.cos(a)*.35*s,.55*s,Math.sin(a)*.35*s);fr.rotation.z=-Math.cos(a)*.8;fr.rotation.x=Math.sin(a)*.8;g.add(fr);}g.position.set(x,.5,z);scene.add(g);}
+function flower(x,z,color=0xffd65a){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.42,5),darkgrass);stem.position.set(x,.71,z);scene.add(stem);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const p=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),mat(color));p.position.set(x+Math.cos(a)*.13,.94,z+Math.sin(a)*.13);scene.add(p);}const c=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),mat(0xfff0b0));c.position.set(x,.95,z);scene.add(c);}
+function foodPatch(x,z){
+ const g=new THREE.Group(),green=mat(0x397b3e),berry=mat(0xb92f52),gold=mat(0xe5a83b);
+ for(let i=0;i<5;i++){const stem=new THREE.Mesh(new THREE.SphereGeometry(.24,7,6),green);stem.position.set((i-2)*.16,.35,0);stem.scale.set(1,.75,1);g.add(stem);const fruit=new THREE.Mesh(new THREE.SphereGeometry(.105,8,7),i%2?berry:gold);fruit.position.set((i-2)*.17,.48+(i%2)*.08,.18);g.add(fruit);}
+ g.position.set(x,.5,z);scene.add(g);resources.push({type:'food',obj:g,x,z});
+}
+function boar(x,z){const g=new THREE.Group(),brown=mat(0x68402b),snout=mat(0x9a6a50),dark=mat(0x211b18);const torso=new THREE.Mesh(new THREE.SphereGeometry(.72,10,8),brown);torso.scale.set(1.2,.78,.78);torso.position.y=.78;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.43,10,8),brown);head.position.set(0,.82,.72);g.add(head);const nose=new THREE.Mesh(new THREE.ConeGeometry(.2,.35,8),snout);nose.rotation.x=Math.PI/2;nose.position.set(0,.72,1.05);g.add(nose);for(const sx of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,5),brown);ear.position.set(sx*.3,1.16,.58);ear.rotation.z=sx*.35;g.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),dark);eye.position.set(sx*.32,.98,.91);g.add(eye);for(const zz of [-.42,.48]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.42,6),dark);leg.position.set(sx*.36,.25,zz);g.add(leg);}}g.position.set(x,.5,z);g.rotation.y=Math.PI;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);}
+function parrot(x,y,z){const g=new THREE.Group(),red=mat(0xd94a35),blue=mat(0x247bb5),yellow=mat(0xf0c84a),beak=mat(0xf2a52d);const body=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),red);body.scale.set(.8,1.2,.75);g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.23,9,7),red);head.position.y=.43;g.add(head);const wing=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),blue);wing.position.set(.22,-.02,0);wing.scale.set(.45,1,.35);g.add(wing);const tail=new THREE.Mesh(new THREE.ConeGeometry(.12,.65,6),yellow);tail.position.set(0,-.48,-.12);tail.rotation.x=-.5;g.add(tail);const bk=new THREE.Mesh(new THREE.ConeGeometry(.09,.22,6),beak);bk.rotation.x=Math.PI/2;bk.position.set(0,.4,.2);g.add(bk);g.position.set(x,y,z);g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);}
+function fish(x,z,color=0xf3b84b){const g=new THREE.Group(),fm=mat(color),dark=mat(0x193c48);const body=new THREE.Mesh(new THREE.SphereGeometry(.22,9,7),fm);body.scale.set(1.35,.72,.62);g.add(body);const tail=new THREE.Mesh(new THREE.ConeGeometry(.17,.32,5),fm);tail.position.x=-.34;tail.rotation.z=Math.PI/2;g.add(tail);const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),dark);eye.position.set(.18,.07,.12);g.add(eye);g.position.set(x,-.68,z);g.rotation.y=Math.random()*Math.PI*2;scene.add(g);}
+// Palmas en la playa; vegetación baja en los claros de la selva.
+[[-12,-2],[12,-3],[-4,12],[4,-12]].forEach((p,i)=>palm(p[0],p[1],.85+(i%2)*.12));
+[[-8,-3],[-6,4],[6,3],[9,-5],[-2,-9],[3,9]].forEach((p,i)=>shrub(p[0],p[1],.8+(i%3)*.12));
+[[-9,1],[-4,7],[5,7],[8,1],[1,-7]].forEach(p=>fern(...p));
+// Arbustos de bayas y frutos comestibles para la supervivencia.
+[[-3,-4],[4,6],[9,0],[-8,6]].forEach(p=>foodPatch(...p));
+[[-11,2,0xffd65a],[-7,9,0xff8fb1],[6,9,0xffd65a],[10,2,0xb6a0ff],[1,-8,0xff8fb1]].forEach(p=>flower(...p));
+// Fauna colocada como modelos estáticos: no tienen ciclos ni scripts de animación.
+boar(-5,1.5);boar(6,-5.5);parrot(-8,.5,-5);parrot(7,3.3,6);
+// Pequeño santuario de llegada visible desde los senderos.
+const shrine=new THREE.Group();const shrineBase=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.25,.38,8),rockmat);shrineBase.position.y=.58;shrine.add(shrineBase);const shrineStone=new THREE.Mesh(new THREE.CylinderGeometry(.42,.58,1.35,7),mat(0x8c8972));shrineStone.position.y=1.35;shrine.add(shrineStone);const glow=new THREE.Mesh(new THREE.OctahedronGeometry(.42,1),new THREE.MeshBasicMaterial({color:0x55e6cf}));glow.position.y=2.35;shrine.add(glow);shrine.position.set(0,.05,-1);scene.add(shrine);
+// Peces estáticos en el océano, fuera de la costa y sobre la superficie del agua.
+fish(19,2,0xf3b84b);fish(-20,-4,0x55c6d8);fish(5,20,0xe97955);fish(-6,-20,0xf0d15a);
+// shipwreck
+const wreck=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(4.5,.72,1.7),wood);hull.position.y=.82;hull.rotation.z=-.12;hull.castShadow=true;wreck.add(hull);const deck=new THREE.Mesh(new THREE.BoxGeometry(3.7,.12,1.45),mat(0x9a693c));deck.position.set(0,1.22,0);wreck.add(deck);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,3.1,8),wood);mast.position.set(-.35,2.55,0);mast.rotation.z=.48;wreck.add(mast);const brokenSpar=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,2.2,7),wood);brokenSpar.position.set(.65,1.8,.1);brokenSpar.rotation.set(.3,.2,1.05);wreck.add(brokenSpar);for(let i=0;i<4;i++){const plank=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,.18),wood);plank.position.set(-2.3+i*.55,.55,1.05+(i%2)*.25);plank.rotation.y=.3*i;wreck.add(plank);}wreck.position.set(-10,.45,-7);wreck.rotation.y=.6;scene.add(wreck);
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,4,8),mat(0x168b82));body.position.y=1;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),mat(0xc58b61));head.position.y=1.72;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.31,12,8),mat(0x34251e));hair.position.set(0,1.88,-.03);hair.scale.set(1,.55,1);player.add(hair);player.position.set(0,.55,5);scene.add(player);
+// ACTUALIZACIÓN 2: isla volcánica accesible, entrada a la mazmorra y cámara interior.
+// Se construye con geometría ligera de Three.js para que la demo siga funcionando en móvil.
+const volcanoIsland=new THREE.Group();scene.add(volcanoIsland);
+const volcanicRock=mat(0x292d30), volcanicEdge=mat(0x45484a), lavaMat=new THREE.MeshStandardMaterial({color:0xff4a0a,emissive:0xff3000,emissiveIntensity:1.35,roughness:.45});
+const obsidianMat=new THREE.MeshStandardMaterial({color:0x111b2b,metalness:.62,roughness:.22});
+function vRock(x,y,z,sx,sy,sz,m=volcanicRock){const o=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(Math.random()*.35,Math.random()*2,Math.random()*.3);o.castShadow=true;o.receiveShadow=true;volcanoIsland.add(o);return o;}
+const vBase=new THREE.Mesh(new THREE.CylinderGeometry(8.4,9.2,1.1,12),volcanicEdge);vBase.position.set(27,.05,1);vBase.receiveShadow=true;volcanoIsland.add(vBase);
+const vBeach=new THREE.Mesh(new THREE.CylinderGeometry(8.15,8.7,.18,12),mat(0x292426));vBeach.position.set(27,.68,1);volcanoIsland.add(vBeach);
+// Puente de roca oscura entre la isla inicial y la isla volcánica.
+const causeway=new THREE.Mesh(new THREE.BoxGeometry(13,.34,2.5),volcanicEdge);causeway.position.set(18.2,.54,3.3);causeway.rotation.y=-.08;causeway.receiveShadow=true;causeway.castShadow=true;scene.add(causeway);
+for(let i=0;i<9;i++){const seam=new THREE.Mesh(new THREE.BoxGeometry(.09,.04,2.45),volcanicRock);seam.position.set(12.2+i*1.48,.74,3.3);scene.add(seam);}
+// Cono volcánico escalonado y cráter.
+const cone1=new THREE.Mesh(new THREE.ConeGeometry(6.1,9.4,12),volcanicRock);cone1.position.set(27,5.15,1);cone1.castShadow=true;cone1.receiveShadow=true;volcanoIsland.add(cone1);
+const coneRim=new THREE.Mesh(new THREE.TorusGeometry(2.25,.38,8,16),volcanicEdge);coneRim.rotation.x=Math.PI/2;coneRim.position.set(27,9.45,1);volcanoIsland.add(coneRim);
+const crater=new THREE.Mesh(new THREE.CircleGeometry(1.95,16),lavaMat);crater.rotation.x=-Math.PI/2;crater.position.set(27,9.25,1);volcanoIsland.add(crater);
+// Ríos de lava que bajan por la ladera.
+function lavaStream(points,r=.18){const c=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(x,y,z)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(c,28,r,6,false),lavaMat);volcanoIsland.add(mesh);}
+lavaStream([[27,9.2,1],[28.1,7.2,1.4],[29.1,5.4,2.4],[30.2,3.1,3.1]],.2);
+lavaStream([[26,8.7,1],[24.9,6.5,.1],[24,4.5,-.5],[23.1,2.4,-1.3]],.16);
+lavaStream([[27.4,8.5,1.2],[26.3,6.4,2.7],[25.5,4.6,4.2],[25,2.4,5]],.14);
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2;vRock(27+Math.cos(a)*7,.95,1+Math.sin(a)*6.5,.45+Math.random()*.5,.35+Math.random()*.35,.45+Math.random()*.45,i%3?volcanicRock:volcanicEdge);}
+// Entrada de templo excavada en la base del volcán.
+const entranceGroup=new THREE.Group();
+const doorDark=new THREE.Mesh(new THREE.BoxGeometry(3.1,3.25,.5),mat(0x101719));doorDark.position.set(23.4,2.15,5.4);entranceGroup.add(doorDark);
+for(const x of [21.65,25.15]){const pillar=new THREE.Mesh(new THREE.BoxGeometry(.48,3.8,.85),volcanicEdge);pillar.position.set(x,2.35,5.4);entranceGroup.add(pillar);}
+const lintel=new THREE.Mesh(new THREE.BoxGeometry(4.2,.55,1),volcanicEdge);lintel.position.set(23.4,4.35,5.4);entranceGroup.add(lintel);
+const stairMat=mat(0x55504a);for(let i=0;i<4;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(3.4,.22,.62),stairMat);step.position.set(23.4,.82+i*.08,7.1-i*.58);entranceGroup.add(step);}
+const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.34,0),new THREE.MeshBasicMaterial({color:0x53d6d0}));rune.position.set(23.4,3.25,4.82);entranceGroup.add(rune);
+entranceGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});volcanoIsland.add(entranceGroup);
+// Depósitos de obsidiana visibles en la isla volcánica.
+for(const [x,z] of [[22,-2],[31,-3],[32,5],[20,1],[28,7]]){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.72,0),obsidianMat);crystal.position.set(x,1.35,z);crystal.scale.set(.8,1.8,.8);crystal.rotation.z=.18;crystal.castShadow=true;volcanoIsland.add(crystal);}
+// Interior de mazmorra: una cámara principal con columnas, lava y vetas de obsidiana.
+const dungeonGroup=new THREE.Group();dungeonGroup.position.set(0,0,0);scene.add(dungeonGroup);dungeonGroup.visible=false;
+const dungeonStone=mat(0x484b4d),dungeonFloor=mat(0x34393b),dungeonGlow=new THREE.PointLight(0xff5a1f,2.2,18);dungeonGlow.position.set(80,4,0);scene.add(dungeonGlow);dungeonGlow.visible=false;
+const floor=new THREE.Mesh(new THREE.BoxGeometry(18,.55,18),dungeonFloor);floor.position.set(80,-.1,0);floor.receiveShadow=true;dungeonGroup.add(floor);
+function dungeonBox(x,y,z,sx,sy,sz,m=dungeonStone){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(80+x,y,z);o.castShadow=true;o.receiveShadow=true;dungeonGroup.add(o);return o;}
+dungeonBox(0,3,-9,18,6,.8);dungeonBox(0,3,9,18,6,.8);dungeonBox(-9,3,0,.8,6,18);dungeonBox(9,3,0,.8,6,18);
+for(const x of [-6,-2,2,6])for(const z of [-5,5])dungeonBox(x,2.2,z,.8,4.4,.8,volcanicEdge);
+// Pasillo de salida con arco de piedra.
+dungeonBox(0,3,8.1,4.2,.55,.8,volcanicEdge);dungeonBox(-2,2.1,8.1,.55,4.2,.8,volcanicEdge);dungeonBox(2,2.1,8.1,.55,4.2,.8,volcanicEdge);
+const dungeonLava=new THREE.Mesh(new THREE.BoxGeometry(2.2,.08,10),lavaMat);dungeonLava.position.set(80,-.35,-1);dungeonGroup.add(dungeonLava);
+for(const [x,z] of [[-5,-6],[5,-6],[-5,2],[5,2]]){const c=new THREE.Mesh(new THREE.OctahedronGeometry(.55,0),obsidianMat);c.position.set(80+x,1.2,z);c.scale.set(.7,1.7,.7);c.castShadow=true;dungeonGroup.add(c);}
+const treasure=new THREE.Group();const chestBase=new THREE.Mesh(new THREE.BoxGeometry(1.35,.72,.9),wood);chestBase.position.set(80, .55,-6.5);treasure.add(chestBase);const chestTop=new THREE.Mesh(new THREE.BoxGeometry(1.42,.22,.96),mat(0x9b6a32));chestTop.position.set(80,1,-6.5);treasure.add(chestTop);const chestLock=new THREE.Mesh(new THREE.BoxGeometry(.15,.28,.08),mat(0xd7b95f));chestLock.position.set(80, .77,-6.98);treasure.add(chestLock);dungeonGroup.add(treasure);
+const exitMark=new THREE.Mesh(new THREE.TorusGeometry(.8,.12,7,16),new THREE.MeshBasicMaterial({color:0x55d6c5}));exitMark.position.set(80,1.1,7.4);dungeonGroup.add(exitMark);
+const torchMat=new THREE.MeshBasicMaterial({color:0xffa13b});for(const [x,z] of [[-7,-7],[7,-7],[-7,7],[7,7]]){const torch=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),torchMat);torch.position.set(80+x,3.5,z);dungeonGroup.add(torch);}
+
+let woodCount=0,stoneCount=0,foodCount=0,selected=null,buildMode=false,camAngle=0,camPitch=.36,drag=false,lastX=0,lastY=0,keys={},touchDirs={},messageTimer=0,nearby=null,inDungeon=false,returnPosition=new THREE.Vector3(23.4,.55,8.8);
+const msg=document.getElementById('message');function say(t){msg.textContent=t;msg.style.display='block';clearTimeout(messageTimer);messageTimer=setTimeout(()=>msg.style.display='none',2600)}
+function updateHud(){document.getElementById('wood').textContent=woodCount;document.getElementById('stone').textContent=stoneCount;document.getElementById('food').textContent=foodCount;}
+function nearest(){if(inDungeon){return Math.hypot(player.position.x-80,player.position.z-7.4)<2.8?{type:'dungeonExit'}:null;}if(Math.hypot(player.position.x-23.4,player.position.z-5.4)<3.1)return {type:'volcanoEntrance'};let best=null,d=999;for(const r of resources){if(!r.obj.visible)continue;let q=Math.hypot(player.position.x-r.x,player.position.z-r.z);if(q<2.5&&q<d){best=r;d=q;}}if(Math.hypot(player.position.x+10,player.position.z+7)<3)return {type:'wreck'};return best}
+function interact(){if(buildMode&&selected){placeSelected();return;}let n=nearest();if(!n){say(inDungeon?'Explora la cámara y acércate a la salida luminosa.':'Acércate a un árbol, una roca, al naufragio o a la entrada del volcán.');return;}if(n.type==='volcanoEntrance'){returnPosition.set(23.4,.55,8.8);inDungeon=true;volcanoIsland.visible=false;causeway.visible=false;dungeonGroup.visible=true;dungeonGlow.visible=true;scene.background=new THREE.Color(0x171d23);scene.fog=new THREE.Fog(0x171d23,18,42);player.position.set(80,.55,5.8);camAngle=0;say('Entraste a la mazmorra volcánica. Busca la salida luminosa para regresar.');}else if(n.type==='dungeonExit'){inDungeon=false;dungeonGroup.visible=false;dungeonGlow.visible=false;volcanoIsland.visible=true;causeway.visible=true;scene.background=new THREE.Color(0x79c8df);scene.fog=new THREE.Fog(0x79c8df,28,112);player.position.copy(returnPosition);say('Saliste de la mazmorra. ¡La isla volcánica te espera!');}else if(n.type==='tree'){woodCount+=2;n.obj.visible=false;say('¡Recolectaste 2 de madera!');}else if(n.type==='rock'){stoneCount+=2;n.obj.visible=false;say('¡Recolectaste 2 de piedra!');}else if(n.type==='food'){foodCount+=3;n.obj.visible=false;say('¡Recogiste 3 frutos! Comida +3.');}else say('La nota dice: «La isla no aparece en ningún mapa». Encontraste una brújula.');updateHud();}
+function toggleBuild(){buildMode=!buildMode;document.getElementById('buildmenu').style.display=buildMode?'flex':'none';say(buildMode?'Elige una construcción y colócala frente a Alex.':'Modo construcción cerrado.');}
+function build(type){if(type==='cancel'){buildMode=false;selected=null;document.getElementById('buildmenu').style.display='none';say('Construcción cancelada.');return;}selected=type;buildMode=true;document.getElementById('buildmenu').style.display='none';let labels={cabin:'refugio',fire:'fogata',chest:'almacén'};say('Plano de '+labels[type]+' seleccionado. Acércate a un sitio libre y pulsa E para colocarlo.');}
+function placeSelected(){if(!selected)return;let costs={cabin:[6,3],fire:[2,1],chest:[4,2]},c=costs[selected];if(woodCount<c[0]||stoneCount<c[1]){say('Materiales insuficientes: necesitas '+c[0]+' madera y '+c[1]+' piedra.');return;}let x=player.position.x-Math.sin(player.rotation.y)*2.8,z=player.position.z-Math.cos(player.rotation.y)*2.8;
+if(Math.hypot(x,z)>13.5){say('Ese lugar está fuera de la zona construible.');return;}
+if(selected==='cabin'){box(x,.95,z,3,1.5,2.6,wood);box(x,2.05,z,3.3,.35,2.9,mat(0x75422a));box(x,1.2,z+1.34,.7,1,.08,mat(0x39291f));}
+if(selected==='fire'){let base=new THREE.Mesh(new THREE.CylinderGeometry(.65,.75,.18,10),rockmat);base.position.set(x,.62,z);scene.add(base);for(let i=0;i<5;i++){let log=box(x-.35+i*.17,.78,z,.85,.13,.13,wood);log.rotation.y=i*.5;}let flame=new THREE.Mesh(new THREE.ConeGeometry(.32,.9,8),new THREE.MeshBasicMaterial({color:0xff8b20}));flame.position.set(x,1.15,z);scene.add(flame);}
+if(selected==='chest'){box(x,.85,z,1.3,.7,1,wood);box(x,1.25,z,1.35,.2,1.05,mat(0xb27a36));box(x,1.05,z+.52,.12,.25,.04,mat(0xd9b45a));}
+woodCount-=c[0];stoneCount-=c[1];updateHud();say('¡Construcción terminada!');selected=null;buildMode=false;}
+document.querySelectorAll('.build').forEach(b=>b.addEventListener('click',()=>build(b.dataset.build)));
+function keydown(e){let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(k==='e')interact();if(k==='b')toggleBuild();if(k==='1')build('cabin');if(k==='2')build('fire');if(k==='3')build('chest');}
+addEventListener('keydown',keydown);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-dir]').forEach(b=>{let d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();touchDirs[d]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>touchDirs[d]=false));});
+document.getElementById('interact').onclick=interact;document.getElementById('build').onclick=toggleBuild;
+const canvas=renderer.domElement;canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;camAngle-=(e.clientX-lastX)*.006;camPitch=Math.max(.15,Math.min(.8,camPitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
+let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;
+let f=(keys.w||keys.arrowup||touchDirs.forward?1:0)-(keys.s||keys.arrowdown||touchDirs.back?1:0),r=(keys.d||keys.arrowright||touchDirs.right?1:0)-(keys.a||keys.arrowleft||touchDirs.left?1:0);
+let forward=new THREE.Vector3(-Math.sin(camAngle),0,-Math.cos(camAngle)),right=new THREE.Vector3(Math.cos(camAngle),0,-Math.sin(camAngle)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));if(move.length()>0){move.normalize();player.position.addScaledVector(move,dt*5);player.rotation.y=Math.atan2(move.x,move.z);}
+if(inDungeon){player.position.x=Math.max(72,Math.min(88,player.position.x));player.position.z=Math.max(-7.5,Math.min(7.5,player.position.z));}else{player.position.x=Math.max(-13,Math.min(36,player.position.x));player.position.z=Math.max(-13,Math.min(13,player.position.z));}
+let t=now*.001;for(const sw of swayObjects){sw.obj.rotation.z=Math.sin(t*sw.speed)*sw.amp;sw.obj.rotation.x=Math.cos(t*sw.speed*.8)*sw.amp*.45;}
+water.roughness=.28;water.color.setHSL(.53,.72,.39+.018*Math.sin(t*1.5));
+let offset=new THREE.Vector3(Math.sin(camAngle)*10,5+camPitch*3,Math.cos(camAngle)*10);camera.position.copy(player.position).add(offset);camera.lookAt(player.position.x,player.position.y+1,player.position.z);
+document.getElementById('place').textContent=inDungeon?'Mazmorra volcánica':(player.position.x>17?'Isla del volcán':(Math.hypot(player.position.x+10,player.position.z+7)<4?'Naufragio':'Isla del Naufragio'));
+renderer.render(scene,camera);}
+requestAnimationFrame(animate);loading.style.display='none';say('Explora la isla: recoge frutos para conseguir comida, madera y piedra.');
+}catch(err){loadmsg.textContent='Error al iniciar: '+err.message;}
+})();
+</script>
+</body></html>
