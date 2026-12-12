@@ -132,6 +132,7 @@ for(let i=0;i<9;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const pu
 const skyCanvas=document.createElement('canvas');skyCanvas.width=16;skyCanvas.height=256;const skyCtx=skyCanvas.getContext('2d');const skyGrad=skyCtx.createLinearGradient(0,0,0,256);skyGrad.addColorStop(0,'#17618e');skyGrad.addColorStop(.48,'#58a9cf');skyGrad.addColorStop(1,'#d4e9dc');skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,16,256);const skyTex=new THREE.CanvasTexture(skyCanvas);const sky=new THREE.Mesh(new THREE.SphereGeometry(230,24,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false,fog:false}));sky.renderOrder=-2;scene.add(sky);
 const path=new THREE.Mesh(new THREE.RingGeometry(1.4,2.1,40),sand);path.rotation.x=-Math.PI/2;path.position.set(0,.56,3);scene.add(path);
 const resources=[],swayObjects=[],worldColliders=[];
+let woolCount=0;
 function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 const canopyDetailGeo=new THREE.IcosahedronGeometry(.34,0);
 function tree(x,z,s=1){let g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.32*s,2*s,9),wood);trunk.position.y=s;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);const crownMat=Math.random()>.5?leaf:leaf2;for(let i=0;i<7;i++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((i===0?1.08:.62)*s,1),i%3===0?leaf2:crownMat);const a=i*Math.PI*2/6;crown.position.set(i===0?0:Math.cos(a)*.58*s,2.12*s+(i===0?.18:Math.sin(i*2)*.13)*s,i===0?0:Math.sin(a)*.58*s);crown.scale.set(1.08,1.12,.98);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}for(let j=0;j<4;j++){const detail=new THREE.Mesh(canopyDetailGeo,crownMat);const a=j*Math.PI/2+.35;detail.position.set(Math.cos(a)*.72*s,1.72*s+(j%2)*.2*s,Math.sin(a)*.72*s);detail.scale.set(1.15,.9,1.05);detail.castShadow=true;g.add(detail);}g.position.set(x,.5,z);scene.add(g);resources.push({type:'tree',obj:g,x,z});worldColliders.push({x,z,r:.68*s,obj:g});swayObjects.push({obj:g,amp:.018,speed:1.1+Math.random()});}
@@ -190,6 +191,18 @@ function boar(x,z){
  const legs=[];for(const sx of [-1,1])for(const zz of [-.42,.48]){const pivot=new THREE.Group();pivot.position.set(sx*.36,.42,zz);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.42,6),dark);leg.position.y=-.19;pivot.add(leg);g.add(pivot);legs.push(pivot);}
  g.position.set(x,.5,z);g.rotation.y=Math.PI;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
  const collider={x,z,r:.72};worldColliders.push(collider);animalAnimations.push({obj:g,head:headPivot,ears,legs,phase:Math.random()*6.28,homeX:x,homeZ:z,collider,walkSpeed:.48+Math.random()*.22,turn:Math.random()*6.28});
+}
+function sheep(x,z){
+ const g=new THREE.Group(),wool=mat(0xf0eee5),face=mat(0x554b45),hoof=mat(0x51443c);
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.68,12,10),wool);body.scale.set(1.15,.92,.88);body.position.y=.83;g.add(body);
+ for(let i=0;i<9;i++){const a=i*Math.PI*2/9,p=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),wool);p.position.set(Math.cos(a)*.56,1.12+Math.sin(i*2)*.09,Math.sin(a)*.48);g.add(p);}
+ const headPivot=new THREE.Group();headPivot.position.set(0,1.08,.62);g.add(headPivot);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),face);head.scale.set(.88,1,1);headPivot.add(head);
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.19,8,6),mat(0x8d7770));muzzle.position.set(0,-.13,.24);headPivot.add(muzzle);
+ const ears=[];for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.13,7,5),face);ear.scale.set(1.7,.55,.65);ear.position.set(side*.34,.12,0);ear.rotation.z=side*.22;headPivot.add(ear);ears.push(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),mat(0x171717));eye.position.set(side*.17,.07,.27);headPivot.add(eye);}
+ const legs=[];for(const side of [-1,1])for(const zz of [-.4,.43]){const pivot=new THREE.Group();pivot.position.set(side*.36,.48,zz);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.085,.09,.48,6),hoof);leg.position.y=-.22;pivot.add(leg);g.add(pivot);legs.push(pivot);}
+ g.position.set(x,.5,z);g.rotation.y=Math.PI;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
+ const collider={x,z,r:.72};worldColliders.push(collider);animalAnimations.push({obj:g,head:headPivot,ears,legs,phase:Math.random()*6.28,homeX:x,homeZ:z,collider,walkSpeed:.34+Math.random()*.16,turn:Math.random()*6.28,isSheep:true,sheared:false});
 }
 function parrot(x,y,z){
  const g=new THREE.Group(),red=mat(0xd94a35),blue=mat(0x247bb5),yellow=mat(0xf0c84a),beak=mat(0xf2a52d);
@@ -347,7 +360,7 @@ for(let i=0;i<9;i++){const a=i*2.4,r=16.4+(i%3)*1.1;foodPatch(Math.cos(a)*r,Math
 [[-3,-4],[4,6],[9,0],[-8,6]].forEach(p=>foodPatch(...p));
 [[-11,2,0xffd65a],[-7,9,0xff8fb1],[6,9,0xffd65a],[10,2,0xb6a0ff],[1,-8,0xff8fb1]].forEach(p=>flower(...p));
 // Fauna con ciclos de movimiento y animación procedural.
-boar(-5,1.5);boar(6,-5.5);parrot(-8,.5,-5);parrot(7,3.3,6);
+boar(-5,1.5);boar(6,-5.5);sheep(-11,-5);sheep(11,8);sheep(2,14);parrot(-8,.5,-5);parrot(7,3.3,6);
 // Laguna decorativa dentro de la isla, sin peces para evitar que parezcan estar en el pasto.
 const lagoon=new THREE.Mesh(new THREE.CircleGeometry(3,40),water);lagoon.rotation.x=-Math.PI/2;lagoon.position.set(3,.57,2);scene.add(lagoon);
 // Peces estáticos en el océano, fuera de la costa y sobre la superficie del agua.
@@ -396,14 +409,14 @@ for(const side of [-1,1]){
  legPivots.push(legPivot);
 }
 player.position.set(0,.55,5);scene.add(player);
-let woodCount=0,stoneCount=0,foodCount=0,hunger=100,health=100,gameOver=false,jumpVelocity=0,jumpHeight=0,onGround=true,selected=null,buildMode=false,activeItem="hand",crafted={axe:0,pickaxe:0,spear:0,bow:0},craftStations=[],camAngle=0,camPitch=.36,drag=false,lastX=0,lastY=0,keys={},touchDirs={},messageTimer=0,nearby=null;
+let woodCount=0,stoneCount=0,foodCount=0,hunger=100,health=100,gameOver=false,jumpVelocity=0,jumpHeight=0,onGround=true,selected=null,buildMode=false,activeItem="hand",crafted={axe:0,pickaxe:0,spear:0,bow:0,bed:0},craftStations=[],camAngle=0,camPitch=.36,drag=false,lastX=0,lastY=0,keys={},touchDirs={},messageTimer=0,nearby=null;
 let currentIsland=0;
 window.toggleIslandMap=(show)=>{const el=document.getElementById('islandmap');el.style.display=(show===false||el.style.display==='grid')?'none':'grid';};
 function travelToIsland(id){const d=islandDestinations[id];if(!d)return;if(id===4&&completedDungeonIds.size<6){say('La Isla Volcánica está sellada. Derrota primero a los seis guardianes de las otras mazmorras.');return;}currentIsland=id;player.position.set(d.x,.55,d.z+(id===0?5:0));player.rotation.y=0;camAngle=0;document.getElementById('islandmap').style.display='none';document.getElementById('place').textContent=d.name;say('Llegaste a '+d.name+'. '+d.biome+'.');}
 const islandList=document.getElementById('islandlist');for(const d of islandDestinations){const b=document.createElement('button');b.className='islandchoice';b.dataset.island=d.id;b.innerHTML='<span style="font-size:25px">'+d.emoji+'</span><span><strong>'+d.name+'</strong><small>'+d.biome+'</small></span>';b.addEventListener('click',()=>travelToIsland(d.id));islandList.appendChild(b);}refreshIslandLocks();
 const msg=document.getElementById('message');function say(t){msg.textContent=t;msg.style.display='block';clearTimeout(messageTimer);messageTimer=setTimeout(()=>msg.style.display='none',2600)}
-function updateHud(){document.getElementById('healthtext').textContent=Math.ceil(health);document.getElementById('healthfill').style.width=health+'%';document.getElementById('healthfill').style.background=health<25?'#b51f2b':health<55?'#e65b42':'linear-gradient(90deg,#e94444,#ff7770)';document.getElementById('wood').textContent=woodCount;document.getElementById('stone').textContent=stoneCount;document.getElementById('food').textContent=foodCount;document.getElementById('hungertext').textContent=Math.ceil(hunger);document.getElementById('hungerfill').style.width=hunger+'%';document.getElementById('hungerfill').style.background=hunger<25?'#df5148':hunger<55?'#e6a23c':'#78c85a';renderInventory();}
-const inventoryItems=[{id:'wood',name:'Madera',icon:'🪵',count:()=>woodCount},{id:'stone',name:'Piedra',icon:'🪨',count:()=>stoneCount},{id:'food',name:'Frutos',icon:'🍓',count:()=>foodCount},{id:'axe',name:'Hacha',icon:'🪓',count:()=>crafted.axe},{id:'pickaxe',name:'Pico',icon:'⛏️',count:()=>crafted.pickaxe},{id:'spear',name:'Lanza',icon:'🔱',count:()=>crafted.spear},{id:'bow',name:'Arco',icon:'🏹',count:()=>crafted.bow},{id:'hand',name:'Manos',icon:'✋',count:()=>1}];
+function updateHud(){document.getElementById('healthtext').textContent=Math.ceil(health);document.getElementById('healthfill').style.width=health+'%';document.getElementById('healthfill').style.background=health<25?'#b51f2b':health<55?'#e65b42':'linear-gradient(90deg,#e94444,#ff7770)';document.getElementById('wood').textContent=woodCount;document.getElementById('stone').textContent=stoneCount;document.getElementById('food').textContent=foodCount;document.getElementById('woolcount').textContent=woolCount;document.getElementById('hungertext').textContent=Math.ceil(hunger);document.getElementById('hungerfill').style.width=hunger+'%';document.getElementById('hungerfill').style.background=hunger<25?'#df5148':hunger<55?'#e6a23c':'#78c85a';renderInventory();}
+const inventoryItems=[{id:'wood',name:'Madera',icon:'🪵',count:()=>woodCount},{id:'stone',name:'Piedra',icon:'🪨',count:()=>stoneCount},{id:'food',name:'Frutos',icon:'🍓',count:()=>foodCount},{id:'wool',name:'Lana',icon:'🧶',count:()=>woolCount},{id:'bed',name:'Cama',icon:'🛏️',count:()=>crafted.bed},{id:'axe',name:'Hacha',icon:'🪓',count:()=>crafted.axe},{id:'pickaxe',name:'Pico',icon:'⛏️',count:()=>crafted.pickaxe},{id:'spear',name:'Lanza',icon:'🔱',count:()=>crafted.spear},{id:'bow',name:'Arco',icon:'🏹',count:()=>crafted.bow},{id:'hand',name:'Manos',icon:'✋',count:()=>1}];
 function renderInventory(){const grid=document.getElementById('invgrid'),bar=document.getElementById('hotbar');if(!grid||!bar)return;grid.innerHTML='';bar.innerHTML='';for(const it of inventoryItems){const n=it.count();const b=document.createElement('button');b.className='invslot'+(activeItem===it.id?' active':'');b.innerHTML='<strong>'+it.icon+'</strong>'+it.name+'<br><b>'+n+'</b>';b.disabled=n<=0;b.onclick=()=>{if(n>0){activeItem=it.id;renderInventory();say('Seleccionaste '+it.name+'.');}};grid.append(b);if(['hand','axe','pickaxe','spear','food'].includes(it.id)){const h=document.createElement('button');h.className='hot'+(activeItem===it.id?' active':'');h.innerHTML='<b>'+it.icon+'</b>'+it.name;h.onclick=()=>{activeItem=it.id;renderInventory();};bar.append(h);}}}
 window.toggleInventory=()=>{const el=document.getElementById('inventory');el.style.display=el.style.display==='block'?'none':'block';renderInventory();};
 function eat(){if(foodCount<=0){say('No tienes comida. Busca arbustos con frutos.');return;}if(hunger>=100){say('No tienes hambre ahora mismo.');return;}foodCount--;hunger=Math.min(100,hunger+30);health=Math.min(100,health+4);updateHud();say('¡Comiste frutos! Hambre +30 y vida +4.');}
@@ -440,7 +453,8 @@ function nearest(){
  for(const cfg of dungeonConfigs){if(cfg.islandId===0||cfg.islandId!==currentIsland)continue;const p=dungeonEntrances[cfg.islandId];if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<3.5)return {type:'dungeonEntrance',id:cfg.islandId};}
  let best=null,d=999;
  for(const r of resources){if(!r.obj.visible)continue;let q=Math.hypot(player.position.x-r.x,player.position.z-r.z);if(q<2.5&&q<d){best=r;d=q;}}
- for(const t of craftStations){let q=Math.hypot(player.position.x-t.x,player.position.z-t.z);if(q<2.7&&q<d){best={type:'table'};d=q;}}
+ for(const a of animalAnimations){if(a.isSheep&&a.obj.visible){const q=Math.hypot(player.position.x-a.obj.position.x,player.position.z-a.obj.position.z);if(q<2.6&&q<d){best={type:'sheep',animal:a};d=q;}}}
+  for(const t of craftStations){let q=Math.hypot(player.position.x-t.x,player.position.z-t.z);if(q<2.7&&q<d){best={type:'table'};d=q;}}
  const rs=Math.hypot(player.position.x-runeStone.position.x,player.position.z-runeStone.position.z);if(!hasAncientStone&&runeStone.visible&&rs<2.8&&rs<d){best={type:'ancientStone'};d=rs;}
  const ra=Math.hypot(player.position.x-altar.position.x,player.position.z-altar.position.z);if(ra<3.2&&ra<d){best={type:'altar'};d=ra;}
  if(Math.hypot(player.position.x+10,player.position.z+7)<3)return {type:'wreck'};
@@ -468,6 +482,7 @@ function interact(){
   st.group.visible=false;inMountainDungeon=false;activeDungeonId=null;sky.visible=true;player.position.copy(returnPosition);say('Mazmorra superada. Regresaste a la isla.');return;
  }
  if(n.type==='table'){openCraft();return;}
+  if(n.type==='sheep'){const a=n.animal;if(!a.sheared){a.sheared=true;for(const child of [...a.obj.children])if(child.geometry&&child.geometry.type==='SphereGeometry'&&child.position.y>1.0&&child!==a.head){a.obj.remove(child);}const body=a.obj.children.find(o=>o.geometry&&o.geometry.type==='SphereGeometry'&&o.position.y===.83);if(body)body.material=mat(0xb8a99c);woolCount+=2;say('¡Esquilaste a la oveja! Conseguistes 2 de lana.');}else if(foodCount>0){foodCount--;a.sheared=false;for(const child of [...a.obj.children])if(child.geometry&&child.geometry.type==='SphereGeometry'&&child.position.y>1.0&&child!==a.head){a.obj.remove(child);}const body=a.obj.children.find(o=>o.geometry&&o.geometry.type==='SphereGeometry'&&o.position.y===.83);if(body)body.material=mat(0xf0eee5);for(let i=0;i<9;i++){const ang=i*Math.PI*2/9,p=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),mat(0xf0eee5));p.position.set(Math.cos(ang)*.56,1.12+Math.sin(i*2)*.09,Math.sin(ang)*.48);a.obj.add(p);}say('La oveja comió y recuperó su lana.');}else say('Esta oveja ya no tiene lana. Dale frutos para que le vuelva a crecer.');updateHud();return;}
  if(n.type==='ancientStone'){hasAncientStone=true;runeStone.visible=false;say('¡Encontraste la Piedra del Recuerdo! Llévala al pedestal frente a la montaña.');}
  else if(n.type==='altar'){if(dungeonOpen){say('La entrada de la primera mazmorra ya está abierta.');}else if(hasAncientStone){hasAncientStone=false;dungeonOpen=true;seal.visible=false;dungeonGlow.intensity=2.4;socket.material=mat(0x63d8c4,.35);say('¡La piedra encajó! Se abrió la entrada de la primera mazmorra.');}else say('El pedestal tiene un hueco. Parece necesitar una piedra antigua.');}
  else if(n.type==='tree'){woodCount+=2;n.obj.visible=false;say('¡Recolectaste 2 de madera!');}
@@ -563,12 +578,13 @@ const recipes=[
  {id:'axe',name:'🪓 Hacha de piedra',cost:[3,2],desc:'Herramienta para conseguir madera.'},
  {id:'pickaxe',name:'⛏️ Pico de piedra',cost:[3,3],desc:'Herramienta para extraer piedra.'},
  {id:'spear',name:'🔱 Lanza de madera',cost:[4,1],desc:'Arma básica de exploración.'},
- {id:'bow',name:'🏹 Arco sencillo',cost:[5,1],desc:'Arma a distancia (requiere flechas en una mejora futura).'}
+ {id:'bow',name:'🏹 Arco sencillo',cost:[5,1],desc:'Arma a distancia (requiere flechas en una mejora futura).'},
+  {id:'bed',name:'🛏️ Cama sencilla',cost:[4,0,3],desc:'Cama de madera y lana para descansar.'}
 ];
 function openCraft(){const menu=document.getElementById('craftmenu');menu.style.display='block';renderRecipes();say('Mesa de fabricación abierta.');}
 function closeCraft(){document.getElementById('craftmenu').style.display='none';}
-function renderRecipes(){const root=document.getElementById('recipes');root.innerHTML='';for(const r of recipes){const have=woodCount>=r.cost[0]&&stoneCount>=r.cost[1];const row=document.createElement('div');row.className='recipe';const info=document.createElement('div');info.innerHTML='<b>'+r.name+'</b><br><span>'+r.desc+'</span><br><small>Necesitas: '+r.cost[0]+' 🪵 y '+r.cost[1]+' 🪨 · Tienes: '+(crafted[r.id]||0)+'</small>';const btn=document.createElement('button');btn.textContent='Fabricar';btn.disabled=!have;btn.onclick=()=>craft(r);row.append(info,btn);root.append(row);}}
-function craft(r){if(woodCount<r.cost[0]||stoneCount<r.cost[1]){say('No tienes materiales suficientes.');return;}woodCount-=r.cost[0];stoneCount-=r.cost[1];crafted[r.id]=(crafted[r.id]||0)+1;updateHud();renderRecipes();say('¡Fabricaste: '+r.name+'!');renderInventory();}
+function renderRecipes(){const root=document.getElementById('recipes');root.innerHTML='';for(const r of recipes){const have=woodCount>=r.cost[0]&&stoneCount>=(r.cost[1]||0)&&woolCount>=(r.cost[2]||0);const row=document.createElement('div');row.className='recipe';const info=document.createElement('div');info.innerHTML='<b>'+r.name+'</b><br><span>'+r.desc+'</span><br><small>Necesitas: '+r.cost[0]+' 🪵, '+(r.cost[1]||0)+' 🪨 y '+(r.cost[2]||0)+' 🧶 · Tienes: '+(crafted[r.id]||0)+'</small>';const btn=document.createElement('button');btn.textContent='Fabricar';btn.disabled=!have;btn.onclick=()=>craft(r);row.append(info,btn);root.append(row);}}
+function craft(r){if(woodCount<r.cost[0]||stoneCount<(r.cost[1]||0)||woolCount<(r.cost[2]||0)){say('No tienes materiales suficientes.');return;}woodCount-=r.cost[0];stoneCount-=r.cost[1]||0;woolCount-=r.cost[2]||0;crafted[r.id]=(crafted[r.id]||0)+1;updateHud();renderRecipes();say('¡Fabricaste: '+r.name+'!');renderInventory();}
 document.getElementById('closecraft').onclick=closeCraft;renderInventory();
 document.querySelectorAll('.build').forEach(b=>b.addEventListener('click',()=>build(b.dataset.build)));
 function jump(){if(!onGround||gameOver)return;jumpVelocity=7.2;onGround=false;say('¡Salto!');}
