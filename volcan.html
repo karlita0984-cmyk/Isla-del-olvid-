@@ -92,13 +92,13 @@
 const loading=document.getElementById('loading'),loadmsg=document.getElementById('loadmsg');
 if(!window.THREE){loadmsg.textContent='No se pudo cargar el motor 3D. Revisa tu conexión e intenta recargar.';return;}
 try{
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x55c9f2);scene.fog=new THREE.Fog(0x8bdcf0,88,230);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x829eaa);scene.fog=new THREE.Fog(0xa9b7b3,88,230);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,650);
 const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('game'),antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.85));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x55c9f2);
-scene.add(new THREE.HemisphereLight(0xd9f5ff,0x385b35,2.8));
-scene.fog=new THREE.FogExp2(0x9bdde8,.00145);
-const sun=new THREE.DirectionalLight(0xfff0c2,3.0);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.camera.left=-145;sun.shadow.camera.right=145;sun.shadow.camera.top=145;sun.shadow.camera.bottom=-145;sun.shadow.bias=-0.00025;sun.shadow.normalBias=.025;scene.add(sun);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.85));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x829eaa);
+scene.add(new THREE.HemisphereLight(0xd9e2df,0x385044,2.15));
+scene.fog=new THREE.FogExp2(0xa9b7b3,.00125);
+const sun=new THREE.DirectionalLight(0xffdca8,2.25);sun.position.set(-18,30,12);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.camera.left=-145;sun.shadow.camera.right=145;sun.shadow.camera.top=145;sun.shadow.camera.bottom=-145;sun.shadow.bias=-0.00025;sun.shadow.normalBias=.025;scene.add(sun);
 const mat=(c,rough=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
 // Texturas procedurales creadas en el navegador: aportan detalle sin descargar archivos pesados.
 function makeSurfaceTexture(base,spots,seed=1){const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);let n=seed;const rnd=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(let i=0;i<15000;i++){const x=rnd()*512,y=rnd()*512,r=.35+rnd()*2.1;ctx.globalAlpha=.08+rnd()*.18;ctx.fillStyle=spots[Math.floor(rnd()*spots.length)];ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,2);tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());tex.generateMipmaps=true;tex.minFilter=THREE.LinearMipmapLinearFilter;return tex;}
