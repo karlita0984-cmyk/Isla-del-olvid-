@@ -190,7 +190,7 @@ function boar(x,z){
  const ears=[];for(const sx of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,5),brown);ear.position.set(sx*.3,.30,-.04);ear.rotation.z=sx*.35;headPivot.add(ear);ears.push(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),dark);eye.position.set(sx*.32,.12,.29);headPivot.add(eye);}
  const legs=[];for(const sx of [-1,1])for(const zz of [-.42,.48]){const pivot=new THREE.Group();pivot.position.set(sx*.36,.42,zz);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.42,6),dark);leg.position.y=-.19;pivot.add(leg);g.add(pivot);legs.push(pivot);}
  g.position.set(x,.5,z);g.rotation.y=Math.PI;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
- const collider={x,z,r:.72};worldColliders.push(collider);animalAnimations.push({obj:g,head:headPivot,ears,legs,phase:Math.random()*6.28,homeX:x,homeZ:z,collider,walkSpeed:.48+Math.random()*.22,turn:Math.random()*6.28});
+ const collider={x,z,r:.72};worldColliders.push(collider);animalAnimations.push({obj:g,head:headPivot,ears,legs,phase:Math.random()*6.28,homeX:x,homeZ:z,collider,walkSpeed:.48+Math.random()*.22,turn:Math.random()*6.28,isAnimal:true,species:'jabalí'});
 }
 function sheep(x,z){
  const g=new THREE.Group(),wool=mat(0xf0eee5),face=mat(0x554b45),hoof=mat(0x51443c);
@@ -202,7 +202,7 @@ function sheep(x,z){
  const ears=[];for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.13,7,5),face);ear.scale.set(1.7,.55,.65);ear.position.set(side*.34,.12,0);ear.rotation.z=side*.22;headPivot.add(ear);ears.push(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),mat(0x171717));eye.position.set(side*.17,.07,.27);headPivot.add(eye);}
  const legs=[];for(const side of [-1,1])for(const zz of [-.4,.43]){const pivot=new THREE.Group();pivot.position.set(side*.36,.48,zz);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.085,.09,.48,6),hoof);leg.position.y=-.22;pivot.add(leg);g.add(pivot);legs.push(pivot);}
  g.position.set(x,.5,z);g.rotation.y=Math.PI;g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
- const collider={x,z,r:.72};worldColliders.push(collider);animalAnimations.push({obj:g,head:headPivot,ears,legs,phase:Math.random()*6.28,homeX:x,homeZ:z,collider,walkSpeed:.34+Math.random()*.16,turn:Math.random()*6.28,isSheep:true,sheared:false});
+ const collider={x,z,r:.72};worldColliders.push(collider);animalAnimations.push({obj:g,head:headPivot,ears,legs,phase:Math.random()*6.28,homeX:x,homeZ:z,collider,walkSpeed:.34+Math.random()*.16,turn:Math.random()*6.28,isAnimal:true,isSheep:true,species:'oveja',sheared:false});
 }
 function parrot(x,y,z){
  const g=new THREE.Group(),red=mat(0xd94a35),blue=mat(0x247bb5),yellow=mat(0xf0c84a),beak=mat(0xf2a52d);
@@ -453,7 +453,7 @@ function nearest(){
  for(const cfg of dungeonConfigs){if(cfg.islandId===0||cfg.islandId!==currentIsland)continue;const p=dungeonEntrances[cfg.islandId];if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<3.5)return {type:'dungeonEntrance',id:cfg.islandId};}
  let best=null,d=999;
  for(const r of resources){if(!r.obj.visible)continue;let q=Math.hypot(player.position.x-r.x,player.position.z-r.z);if(q<2.5&&q<d){best=r;d=q;}}
- for(const a of animalAnimations){if(a.isSheep&&a.obj.visible){const q=Math.hypot(player.position.x-a.obj.position.x,player.position.z-a.obj.position.z);if(q<2.6&&q<d){best={type:'sheep',animal:a};d=q;}}}
+ for(const a of animalAnimations){if(a.isAnimal&&a.obj.visible){const q=Math.hypot(player.position.x-a.obj.position.x,player.position.z-a.obj.position.z);if(q<2.6&&q<d){best={type:a.isSheep?'sheep':'animal',animal:a};d=q;}}}
   for(const t of craftStations){let q=Math.hypot(player.position.x-t.x,player.position.z-t.z);if(q<2.7&&q<d){best={type:'table'};d=q;}}
  const rs=Math.hypot(player.position.x-runeStone.position.x,player.position.z-runeStone.position.z);if(!hasAncientStone&&runeStone.visible&&rs<2.8&&rs<d){best={type:'ancientStone'};d=rs;}
  const ra=Math.hypot(player.position.x-altar.position.x,player.position.z-altar.position.z);if(ra<3.2&&ra<d){best={type:'altar'};d=ra;}
@@ -482,6 +482,7 @@ function interact(){
   st.group.visible=false;inMountainDungeon=false;activeDungeonId=null;sky.visible=true;player.position.copy(returnPosition);say('Mazmorra superada. Regresaste a la isla.');return;
  }
  if(n.type==='table'){openCraft();return;}
+ if(n.type==='animal'){say('Es un '+(n.animal.species||'animal')+'. Por ahora puedes observarlo, pero todavía no se puede domesticar.');return;}
   if(n.type==='sheep'){const a=n.animal;if(!a.sheared){a.sheared=true;for(const child of [...a.obj.children])if(child.geometry&&child.geometry.type==='SphereGeometry'&&child.position.y>1.0&&child!==a.head){a.obj.remove(child);}const body=a.obj.children.find(o=>o.geometry&&o.geometry.type==='SphereGeometry'&&o.position.y===.83);if(body)body.material=mat(0xb8a99c);woolCount+=2;say('¡Esquilaste a la oveja! Conseguiste 2 de lana.');}else if(foodCount>0){foodCount--;a.sheared=false;for(const child of [...a.obj.children])if(child.geometry&&child.geometry.type==='SphereGeometry'&&child.position.y>1.0&&child!==a.head){a.obj.remove(child);}const body=a.obj.children.find(o=>o.geometry&&o.geometry.type==='SphereGeometry'&&o.position.y===.83);if(body)body.material=mat(0xf0eee5);for(let i=0;i<9;i++){const ang=i*Math.PI*2/9,p=new THREE.Mesh(new THREE.SphereGeometry(.32,8,7),mat(0xf0eee5));p.position.set(Math.cos(ang)*.56,1.12+Math.sin(i*2)*.09,Math.sin(ang)*.48);a.obj.add(p);}say('La oveja comió y recuperó su lana.');}else say('Esta oveja ya no tiene lana. Dale frutos para que le vuelva a crecer.');updateHud();return;}
  if(n.type==='ancientStone'){hasAncientStone=true;runeStone.visible=false;say('¡Encontraste la Piedra del Recuerdo! Llévala al pedestal frente a la montaña.');}
  else if(n.type==='altar'){if(dungeonOpen){say('La entrada de la primera mazmorra ya está abierta.');}else if(hasAncientStone){hasAncientStone=false;dungeonOpen=true;seal.visible=false;dungeonGlow.intensity=2.4;socket.material=mat(0x63d8c4,.35);say('¡La piedra encajó! Se abrió la entrada de la primera mazmorra.');}else say('El pedestal tiene un hueco. Parece necesitar una piedra antigua.');}
