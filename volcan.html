@@ -22,6 +22,16 @@
 #mapcard{width:min(94vw,620px);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#123b48,#071b27);border:1px solid #ffffff55;border-radius:20px;padding:18px;box-shadow:0 18px 55px #000b}
 #mapcard h2{margin:0 0 5px}#mapcard p{margin:0 0 14px;color:#c6dddd;font-size:13px}
 #islandlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#archipelagoConcept{position:relative;overflow:hidden;margin:12px 0 15px;padding:14px;border:1px solid #ffffff35;border-radius:16px;background:radial-gradient(ellipse at 50% 45%,#287c80 0%,#12505b 48%,#092b3c 100%)}
+#archipelagoConcept:before,#archipelagoConcept:after{content:"";position:absolute;border:1px solid #8ce4d477;border-radius:50%;inset:12% 8%;transform:rotate(-12deg);pointer-events:none}
+#archipelagoConcept:after{inset:22% 2%;transform:rotate(13deg)}
+#archipelagoConcept .conceptTitle{position:relative;z-index:1;font-size:11px;font-weight:900;letter-spacing:1.2px;color:#d8f5e9;text-transform:uppercase}
+#archipelagoConcept .isleNodes{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+#archipelagoConcept .isleNode{min-height:58px;display:grid;place-items:center;align-content:center;gap:3px;border-radius:12px;background:#09202bbd;border:1px solid #ffffff40;text-align:center;font-size:20px}
+#archipelagoConcept .isleNode small{font-size:9px;line-height:1.1;color:#e3f4ec}
+#archipelagoConcept .isleNode.start{background:#9b7542cc;border-color:#ffe0a0}
+#archipelagoConcept .conceptNote{position:relative;z-index:1;margin:10px 0 0!important;font-size:11px!important;color:#e0eee8!important}
+@media(max-width:520px){#archipelagoConcept{padding:10px}#archipelagoConcept .isleNodes{grid-template-columns:repeat(4,1fr);gap:5px}#archipelagoConcept .isleNode{min-height:52px;font-size:18px}#archipelagoConcept .isleNode small{font-size:8px}}
 .islandchoice{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid #ffffff38;border-radius:13px;padding:10px;background:#ffffff10;color:#fff;min-height:66px}
 .islandchoice strong{display:block;font-size:13px}.islandchoice small{display:block;color:#c5d9dc;font-size:11px;margin-top:3px}
 #bagbtn{position:fixed;right:12px;top:246px;z-index:3;border:1px solid #ffffff55;background:#123b48ee;color:#fff;border-radius:12px;padding:10px 14px;font-weight:800;pointer-events:auto}
@@ -68,7 +78,7 @@
 </div>
 <div id="compass" aria-label="Brújula" style="display:none"><div class="rose">N<span id="needle"></span><small id="heading">NORTE</small></div></div>
 <button id="mapbtn" onclick="window.toggleIslandMap()">🧭 Mapa · 7 islas</button>
-<div id="islandmap"><div id="mapcard"><h2>🗺️ Archipiélago del Olvido</h2><p>Explora el archipiélago, supera acertijos y derrota a los guardianes para abrir el volcán.</p><p id="dungeonprogress" style="color:#f3d58b;font-weight:800;margin-top:-7px">Guardianes derrotados: 0/6 · Volcán: sellado</p><div id="islandlist"></div><button class="build" onclick="window.toggleIslandMap(false)" style="margin-top:12px;width:100%">Cerrar mapa</button></div></div>
+<div id="islandmap"><div id="mapcard"><h2>🗺️ Archipiélago del Olvido</h2><p>Explora el archipiélago, supera acertijos y derrota a los guardianes para abrir el volcán.</p><p id="dungeonprogress" style="color:#f3d58b;font-weight:800;margin-top:-7px">Guardianes derrotados: 0/6 · Volcán: sellado</p><section id="archipelagoConcept" aria-label="Concepto visual del archipiélago"><div class="conceptTitle">Concepto del archipiélago · 7 territorios</div><div class="isleNodes"><div class="isleNode start">🏝️<small>Naufragio</small></div><div class="isleNode">🌴<small>Selva</small></div><div class="isleNode">⛰️<small>Montañas</small></div><div class="isleNode">🏜️<small>Desierto</small></div><div class="isleNode">🌋<small>Volcán</small></div><div class="isleNode">🏛️<small>Ruinas</small></div><div class="isleNode">❄️<small>Glaciar</small></div></div><p class="conceptNote">La isla inicial reúne playa, selva, montañas y los restos del barco de Alex; las demás regiones se exploran al desbloquear el archipiélago.</p></section><div id="islandlist"></div><button class="build" onclick="window.toggleIslandMap(false)" style="margin-top:12px;width:100%">Cerrar mapa</button></div></div>
 <button id="bagbtn" onclick="window.toggleInventory()">🎒 Mochila</button>
 <div id="inventory"><h2>🎒 Inventario de Alex</h2><p>Materiales, comida y equipo que llevas contigo.</p><div id="invgrid"></div><button class="build" onclick="window.toggleInventory()" style="margin-top:12px;width:100%">Cerrar inventario</button></div>
 <div id="hotbar"></div>
