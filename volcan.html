@@ -64,7 +64,7 @@
 <canvas id="game"></canvas>
 <div id="hud">
  <div class="panel" id="stats"><div id="healthrow">❤️ Vida: <span id="healthtext">100</span>% <span id="healthbar"><span id="healthfill"></span></span></div>🪵 Madera: <b id="wood">0</b><br>🪨 Piedra: <b id="stone">0</b><br>🍓 Comida: <b id="food">0</b><br>🍗 Hambre: <span id="hungertext">100</span>% <span id="hungerbar"><span id="hungerfill"></span></span><br>📍 <span id="place">Playa del naufragio</span></div>
- <div class="panel" id="help">WASD / flechas: moverse · Shift: correr<br>E: interactuar / recolectar · G: acción<br>F: comer · B: construir · 1/2/3: edificios<br>Arrastra para girar la cámara</div>
+ <div class="panel" id="help">WASD / flechas: moverse · Shift: agacharse · Ctrl: correr<br>E: interactuar / recolectar · G: acción<br>F: comer · B: construir · 1/2/3: edificios<br>Arrastra para girar la cámara</div>
 </div>
 <div id="compass" aria-label="Brújula"><div class="rose">N<span id="needle"></span><small id="heading">NORTE</small></div></div>
 <button id="mapbtn" onclick="window.toggleIslandMap()">🧭 Mapa · 7 islas</button>
@@ -567,8 +567,8 @@ const canvas=renderer.domElement;canvas.addEventListener('contextmenu',e=>e.prev
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;
 let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joyY,r=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyX;
-let forward=new THREE.Vector3(-Math.sin(camAngle),0,-Math.cos(camAngle)),right=new THREE.Vector3(Math.cos(camAngle),0,-Math.sin(camAngle)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));if(move.length()>0){move.normalize();moveWithCollisions(move.x*dt*(keys.shift||sprintTouch?8:5),move.z*dt*(keys.shift||sprintTouch?8:5));player.rotation.y=Math.atan2(move.x,move.z);}
-if(!onGround){jumpVelocity-=18*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0;onGround=true;}}player.position.y=.55+jumpHeight;
+let forward=new THREE.Vector3(-Math.sin(camAngle),0,-Math.cos(camAngle)),right=new THREE.Vector3(Math.cos(camAngle),0,-Math.sin(camAngle)),move=forward.multiplyScalar(f).add(right.multiplyScalar(r));if(move.length()>0){move.normalize();moveWithCollisions(move.x*dt*(sprintTouch||keys.control?8:keys.shift?2.5:5),move.z*dt*(sprintTouch||keys.control?8:keys.shift?2.5:5));player.rotation.y=Math.atan2(move.x,move.z);}
+if(!onGround){jumpVelocity-=18*dt;jumpHeight+=jumpVelocity*dt;if(jumpHeight<=0){jumpHeight=0;jumpVelocity=0;onGround=true;}}player.position.y=.55+jumpHeight;player.scale.y=keys.shift?.72:1;
 const t=now*.001;const moving=move.length()>0;const stride=moving?Math.sin(now*.012)*.62:0;for(let i=0;i<2;i++){legPivots[i].rotation.x=stride*(i===0?1:-1);armPivots[i].rotation.x=-stride*(i===0?1:-1)*.72;}body.position.y=1+(moving?Math.abs(Math.sin(now*.012))*.045:Math.sin(now*.002)*.012);head.position.y=1.72+(moving?Math.abs(Math.sin(now*.012))*.035:0);
 for(const a of animalAnimations){
  if(!a.obj.visible)continue;
