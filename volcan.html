@@ -68,7 +68,7 @@
 </div>
 <div id="compass" aria-label="Brújula"><div class="rose">N<span id="needle"></span><small id="heading">NORTE</small></div></div>
 <button id="mapbtn" onclick="window.toggleIslandMap()">🧭 Mapa · 7 islas</button>
-<div id="islandmap"><div id="mapcard"><h2>🗺️ Archipiélago del Olvido</h2><p>Elige una isla para viajar. Cada territorio guarda un paisaje y recursos distintos.</p><div id="islandlist"></div><button class="build" onclick="window.toggleIslandMap(false)" style="margin-top:12px;width:100%">Cerrar mapa</button></div></div>
+<div id="islandmap"><div id="mapcard"><h2>🗺️ Archipiélago del Olvido</h2><p>Explora el archipiélago, supera acertijos y derrota a los guardianes para abrir el volcán.</p><p id="dungeonprogress" style="color:#f3d58b;font-weight:800;margin-top:-7px">Guardianes derrotados: 0/6 · Volcán: sellado</p><div id="islandlist"></div><button class="build" onclick="window.toggleIslandMap(false)" style="margin-top:12px;width:100%">Cerrar mapa</button></div></div>
 <button id="bagbtn" onclick="window.toggleInventory()">🎒 Mochila</button>
 <div id="inventory"><h2>🎒 Inventario de Alex</h2><p>Materiales, comida y equipo que llevas contigo.</p><div id="invgrid"></div><button class="build" onclick="window.toggleInventory()" style="margin-top:12px;width:100%">Cerrar inventario</button></div>
 <div id="hotbar"></div>
@@ -234,7 +234,7 @@ const mountainChest=new THREE.Group();const mountainChestBody=new THREE.Mesh(new
 for(const [x,z] of [[-6,-7],[6,-7],[-6,6],[6,6]]){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.38,0),mat(0x8a9da6));crystal.position.set(80+x,1.25,z);crystal.scale.set(.8,1.7,.8);mountainDungeon.add(crystal);}
 
 // Sistema de mazmorras: tres salas, acertijo de runas, cofre y jefe propio por isla.
-const completedDungeonIds=new Set();
+let activeDungeonId=null;const completedDungeonIds=new Set();
 const dungeonConfigs=[
  {id:0,islandId:0,name:'Cueva del Guardián',boss:'Guardián de piedra',hp:3,color:0x87938d,reward:[4,5,2]},
  {id:1,islandId:1,name:'Templo de la Selva',boss:'Bestia ancestral',hp:4,color:0x4f9a48,reward:[5,4,3]},
@@ -373,7 +373,7 @@ let woodCount=0,stoneCount=0,foodCount=0,hunger=100,health=100,gameOver=false,ju
 let currentIsland=0;
 window.toggleIslandMap=(show)=>{const el=document.getElementById('islandmap');el.style.display=(show===false||el.style.display==='grid')?'none':'grid';};
 function travelToIsland(id){const d=islandDestinations[id];if(!d)return;if(id===4&&completedDungeonIds.size<6){say('La Isla Volcánica está sellada. Derrota primero a los seis guardianes de las otras mazmorras.');return;}currentIsland=id;player.position.set(d.x,.55,d.z+(id===0?5:0));player.rotation.y=0;camAngle=0;document.getElementById('islandmap').style.display='none';document.getElementById('place').textContent=d.name;say('Llegaste a '+d.name+'. '+d.biome+'.');}
-const islandList=document.getElementById('islandlist');for(const d of islandDestinations){const b=document.createElement('button');b.className='islandchoice';b.innerHTML='<span style="font-size:25px">'+d.emoji+'</span><span><strong>'+d.name+'</strong><small>'+d.biome+'</small></span>';b.addEventListener('click',()=>travelToIsland(d.id));islandList.appendChild(b);}
+const islandList=document.getElementById('islandlist');for(const d of islandDestinations){const b=document.createElement('button');b.className='islandchoice';b.dataset.island=d.id;b.innerHTML='<span style="font-size:25px">'+d.emoji+'</span><span><strong>'+d.name+'</strong><small>'+d.biome+'</small></span>';b.addEventListener('click',()=>travelToIsland(d.id));islandList.appendChild(b);}refreshIslandLocks();
 const msg=document.getElementById('message');function say(t){msg.textContent=t;msg.style.display='block';clearTimeout(messageTimer);messageTimer=setTimeout(()=>msg.style.display='none',2600)}
 function updateHud(){document.getElementById('healthtext').textContent=Math.ceil(health);document.getElementById('healthfill').style.width=health+'%';document.getElementById('healthfill').style.background=health<25?'#b51f2b':health<55?'#e65b42':'linear-gradient(90deg,#e94444,#ff7770)';document.getElementById('wood').textContent=woodCount;document.getElementById('stone').textContent=stoneCount;document.getElementById('food').textContent=foodCount;document.getElementById('hungertext').textContent=Math.ceil(hunger);document.getElementById('hungerfill').style.width=hunger+'%';document.getElementById('hungerfill').style.background=hunger<25?'#df5148':hunger<55?'#e6a23c':'#78c85a';renderInventory();}
 const inventoryItems=[{id:'wood',name:'Madera',icon:'🪵',count:()=>woodCount},{id:'stone',name:'Piedra',icon:'🪨',count:()=>stoneCount},{id:'food',name:'Frutos',icon:'🍓',count:()=>foodCount},{id:'axe',name:'Hacha',icon:'🪓',count:()=>crafted.axe},{id:'pickaxe',name:'Pico',icon:'⛏️',count:()=>crafted.pickaxe},{id:'spear',name:'Lanza',icon:'🔱',count:()=>crafted.spear},{id:'bow',name:'Arco',icon:'🏹',count:()=>crafted.bow},{id:'hand',name:'Manos',icon:'✋',count:()=>1}];
@@ -385,8 +385,7 @@ const PLAYER_RADIUS=.38;
 // Colisiones rectangulares por pared: la entrada del refugio queda libre.
 const buildingWalls=[];
 function isBlocked(x,z){
-  if(inMountainDungeon)return false;
-  // La isla es circular; esta frontera evita caminar sobre el océano.
+  if(inMountainDungeon){const st=dungeonStates[activeDungeonId];if(!st)return false;if(Math.abs(x-st.baseX)>8.9||z>8.8||z< -48.5)return true;if(!st.puzzleSolved&&z< -9.1&&z> -11.1&&Math.abs(x-st.baseX)<8.8)return true;if(!st.chestOpened&&z< -29.1&&z> -31.1&&Math.abs(x-st.baseX)<8.8)return true;return false;}
   if(!islandDestinations.some(d=>Math.hypot(x-d.x,z-d.z)<d.r-PLAYER_RADIUS))return true;
   for(const c of worldColliders){if(c.obj&&!c.obj.visible)continue;if(Math.hypot(x-c.x,z-c.z)<c.r+PLAYER_RADIUS)return true;}
   for(const w of buildingWalls){if(Math.abs(x-w.x)<w.hx+PLAYER_RADIUS && Math.abs(z-w.z)<w.hz+PLAYER_RADIUS)return true;}
@@ -398,12 +397,65 @@ function moveWithCollisions(dx,dz){
   if(!isBlocked(px+dx,pz))player.position.x=px+dx;
   if(!isBlocked(player.position.x,pz+dz))player.position.z=pz+dz;
 }
-function nearest(){if(inMountainDungeon){if(!mountainChestOpened&&Math.hypot(player.position.x-80,player.position.z+5.8)<2.5)return {type:'mountainChest'};if(Math.hypot(player.position.x-80,player.position.z-7.4)<2.8)return {type:'mountainExit'};return null;}if(dungeonOpen&&Math.hypot(player.position.x-seal.position.x,player.position.z-seal.position.z)<2.8)return {type:'mountainEntrance'};let best=null,d=999;for(const r of resources){if(!r.obj.visible)continue;let q=Math.hypot(player.position.x-r.x,player.position.z-r.z);if(q<2.5&&q<d){best=r;d=q;}}for(const t of craftStations){let q=Math.hypot(player.position.x-t.x,player.position.z-t.z);if(q<2.7&&q<d){best={type:'table'};d=q;}}const rs=Math.hypot(player.position.x-runeStone.position.x,player.position.z-runeStone.position.z);if(!hasAncientStone&&runeStone.visible&&rs<2.8&&rs<d){best={type:'ancientStone'};d=rs;}const ra=Math.hypot(player.position.x-altar.position.x,player.position.z-altar.position.z);if(ra<3.2&&ra<d){best={type:'altar'};d=ra;}if(Math.hypot(player.position.x+10,player.position.z+7)<3)return {type:'wreck'};return best}
-function interact(){if(buildMode&&selected){placeSelected();return;}let n=nearest();if(!n){say(inMountainDungeon?'Busca el cofre antiguo o la salida luminosa.':'Acércate a un árbol, una roca, la mesa, la piedra antigua o al naufragio.');return;}if(n.type==='mountainEntrance'){returnPosition.copy(player.position);inMountainDungeon=true;mountainDungeon.visible=true;mountainCaveGlow.visible=true;sky.visible=false;player.position.set(80,.55,5.8);camAngle=0;say('Entraste a la mazmorra de la montaña. Busca el cofre y la salida.');}else if(n.type==='mountainChest'){mountainChestOpened=true;mountainChest.visible=false;stoneCount+=5;foodCount+=3;say('¡Cofre de la montaña abierto! +5 piedra y +3 comida.');}else if(n.type==='mountainExit'){inMountainDungeon=false;mountainDungeon.visible=false;mountainCaveGlow.visible=false;sky.visible=true;player.position.copy(returnPosition);say('Saliste de la mazmorra de la montaña.');}else if(n.type==='table'){openCraft();return;}if(n.type==='ancientStone'){hasAncientStone=true;runeStone.visible=false;say('¡Encontraste la Piedra del Recuerdo! Llévala al pedestal frente a la montaña.');}else if(n.type==='altar'){if(dungeonOpen){say('La entrada de la primera mazmorra ya está abierta.');}else if(hasAncientStone){hasAncientStone=false;dungeonOpen=true;seal.visible=false;dungeonGlow.intensity=2.4;socket.material=mat(0x63d8c4,.35);say('¡La piedra encajó! Se abrió la entrada de la primera mazmorra.');}else{say('El pedestal tiene un hueco. Parece necesitar una piedra antigua.');}}else if(n.type==='tree'){woodCount+=2;n.obj.visible=false;say('¡Recolectaste 2 de madera!');}else if(n.type==='rock'){stoneCount+=2;n.obj.visible=false;say('¡Recolectaste 2 de piedra!');}else if(n.type==='food'){foodCount+=3;n.obj.visible=false;say('¡Recogiste 3 frutos! Comida +3.');}else say('La nota dice: «La isla no aparece en ningún mapa». Encontraste una brújula.');updateHud();}
+function nearest(){
+ if(inMountainDungeon){
+  const st=dungeonStates[activeDungeonId];if(!st)return null;
+  if(Math.hypot(player.position.x-st.baseX,player.position.z-7.6)<3)return {type:'dungeonExit'};
+  if(!st.chestOpened&&st.puzzleSolved&&Math.hypot(player.position.x-st.baseX,player.position.z+20)<2.8)return {type:'dungeonChest'};
+  let sw=null,sd=2.6;for(let i=0;i<st.switches.length;i++){const q=st.switches[i],d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(!q.activated&&d<sd){sw={type:'dungeonSwitch',index:i};sd=d;}}
+  if(sw)return sw;
+  if(!st.bossDefeated&&Math.hypot(player.position.x-st.baseX,player.position.z+42.2)<3.8)return {type:'dungeonBoss'};
+  return null;
+ }
+ if(dungeonOpen&&Math.hypot(player.position.x-seal.position.x,player.position.z-seal.position.z)<3.4)return {type:'dungeonEntrance',id:0};
+ for(const cfg of dungeonConfigs){if(cfg.islandId===0||cfg.islandId!==currentIsland)continue;const p=dungeonEntrances[cfg.islandId];if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<3.5)return {type:'dungeonEntrance',id:cfg.islandId};}
+ let best=null,d=999;
+ for(const r of resources){if(!r.obj.visible)continue;let q=Math.hypot(player.position.x-r.x,player.position.z-r.z);if(q<2.5&&q<d){best=r;d=q;}}
+ for(const t of craftStations){let q=Math.hypot(player.position.x-t.x,player.position.z-t.z);if(q<2.7&&q<d){best={type:'table'};d=q;}}
+ const rs=Math.hypot(player.position.x-runeStone.position.x,player.position.z-runeStone.position.z);if(!hasAncientStone&&runeStone.visible&&rs<2.8&&rs<d){best={type:'ancientStone'};d=rs;}
+ const ra=Math.hypot(player.position.x-altar.position.x,player.position.z-altar.position.z);if(ra<3.2&&ra<d){best={type:'altar'};d=ra;}
+ if(Math.hypot(player.position.x+10,player.position.z+7)<3)return {type:'wreck'};
+ return best;
+}
+function interact(){
+ if(buildMode&&selected){placeSelected();return;}
+ const n=nearest();
+ if(!n){say(inMountainDungeon?'Explora la sala: activa las tres runas, abre el cofre y encuentra al jefe.':'Acércate a un portal, recurso, mesa, piedra antigua o al naufragio.');return;}
+ if(n.type==='dungeonEntrance'){enterDungeon(n.id);return;}
+ if(n.type==='dungeonSwitch'){
+  const st=dungeonStates[activeDungeonId],sw=st.switches[n.index];sw.activated=true;sw.orb.material=new THREE.MeshStandardMaterial({color:st.cfg.color,emissive:st.cfg.color,emissiveIntensity:1.2});
+  if(st.switches.every(q=>q.activated)){st.puzzleSolved=true;st.gate1.visible=false;say('¡Acertijo resuelto! Se abrió el paso a la segunda sala.');}
+  else say('Runa activada. Faltan '+(3-st.switches.filter(q=>q.activated).length)+'.');
+  return;
+ }
+ if(n.type==='dungeonChest'){
+  const st=dungeonStates[activeDungeonId];st.chestOpened=true;st.chest.visible=false;st.gate2.visible=false;const rw=st.cfg.reward;woodCount+=rw[0];stoneCount+=rw[1];foodCount+=rw[2];updateHud();say('¡Cofre abierto! +'+rw[0]+' madera, +'+rw[1]+' piedra y +'+rw[2]+' comida. ¡El jefe te espera!');return;
+ }
+ if(n.type==='dungeonExit'){
+  const st=dungeonStates[activeDungeonId];if(!st.bossDefeated){say('La salida sigue sellada. Primero derrota a '+st.cfg.boss+'.');return;}
+  st.group.visible=false;inMountainDungeon=false;activeDungeonId=null;sky.visible=true;player.position.copy(returnPosition);say('Mazmorra superada. Regresaste a la isla.');return;
+ }
+ if(n.type==='table'){openCraft();return;}
+ if(n.type==='ancientStone'){hasAncientStone=true;runeStone.visible=false;say('¡Encontraste la Piedra del Recuerdo! Llévala al pedestal frente a la montaña.');}
+ else if(n.type==='altar'){if(dungeonOpen){say('La entrada de la primera mazmorra ya está abierta.');}else if(hasAncientStone){hasAncientStone=false;dungeonOpen=true;seal.visible=false;dungeonGlow.intensity=2.4;socket.material=mat(0x63d8c4,.35);say('¡La piedra encajó! Se abrió la entrada de la primera mazmorra.');}else say('El pedestal tiene un hueco. Parece necesitar una piedra antigua.');}
+ else if(n.type==='tree'){woodCount+=2;n.obj.visible=false;say('¡Recolectaste 2 de madera!');}
+ else if(n.type==='rock'){stoneCount+=2;n.obj.visible=false;say('¡Recolectaste 2 de piedra!');}
+ else if(n.type==='food'){foodCount+=3;n.obj.visible=false;say('¡Recogiste 3 frutos!');}
+ else say('La nota dice: «La isla no aparece en ningún mapa». Encontraste una brújula.');
+ updateHud();
+}
 let lastAttack=0;
 function attackAnimal(){
  const now=performance.now();if(now-lastAttack<650)return;lastAttack=now;
  if(!crafted.spear&&!crafted.axe){say('Necesitas fabricar una lanza o un hacha en la mesa.');return;}
+ if(inMountainDungeon){
+  const st=dungeonStates[activeDungeonId];if(st&&!st.bossDefeated){
+   const dx=st.baseX-player.position.x,dz=-42.2-player.position.z,d=Math.hypot(dx,dz),fx=Math.sin(player.rotation.y),fz=Math.cos(player.rotation.y),facing=(dx*fx+dz*fz)/(d||1);
+   if(d<3.8&&facing>.05){st.bossHp=Math.max(0,st.bossHp-1);if(st.bossHp<=0){st.bossDefeated=true;st.boss.visible=false;completedDungeonIds.add(st.cfg.islandId);const rw=st.cfg.reward;woodCount+=Math.max(1,Math.floor(rw[0]/2));stoneCount+=Math.max(1,Math.floor(rw[1]/2));foodCount+=Math.max(1,Math.floor(rw[2]/2));updateHud();refreshIslandLocks();say('¡Derrotaste a '+st.cfg.boss+'! La salida está abierta.');if(st.cfg.final)say('¡Has vencido al Señor de magma y completado la aventura de Isla del Olvido!');}
+    else say(st.cfg.boss+' · vida: '+st.bossHp+'/'+st.cfg.hp+'. ¡Sigue atacando!');return;}
+   say('Acércate al jefe y míralo de frente para atacar.');return;
+  }
+ }
  const fx=Math.sin(player.rotation.y),fz=Math.cos(player.rotation.y);let target=null,best=2.75;
  for(const a of animalAnimations){if(!a.obj.visible)continue;const dx=a.obj.position.x-player.position.x,dz=a.obj.position.z-player.position.z,d=Math.hypot(dx,dz);if(d>best)continue;const facing=(dx*fx+dz*fz)/(d||1);if(facing<.15)continue;target=a;best=d;}
  if(!target){say('No hay ningún animal dentro del alcance. Acércate y míralo de frente.');return;}
@@ -515,7 +567,7 @@ for(const a of animalAnimations){
  a.tail.rotation.y=Math.sin(t*15+a.phase)*.72;
  a.obj.rotation.z=Math.sin(t*5+a.phase)*.06;
  }
-hunger=Math.max(0,hunger-dt*.035);if(hunger<=0&&!gameOver){health=Math.max(0,health-dt*1.1);if(health<=0){gameOver=true;say('Alex se quedó sin fuerzas. Busca comida para mantenerte.');}}else if(hunger>80&&health<100){health=Math.min(100,health+dt*.12);}if(Math.floor(now/500)!==Math.floor((now-dt*1000)/500))updateHud();
+if(inMountainDungeon&&activeDungeonId!==null){const st=dungeonStates[activeDungeonId];if(st&&!st.bossDefeated){st.boss.rotation.y+=dt*.38;st.boss.position.y=.55+Math.sin(t*2.2)*.08;const d=Math.hypot(player.position.x-st.baseX,player.position.z+42.2);if(d<4.2&&now>st.nextAttack){st.nextAttack=now+2500;health=Math.max(0,health-(activeDungeonId===4?18:5+activeDungeonId*1.5));updateHud();say(st.cfg.boss+' te golpeó. ¡Muévete para esquivar!');if(health<=0)gameOver=true;}}}\nhunger=Math.max(0,hunger-dt*.035);if(hunger<=0&&!gameOver){health=Math.max(0,health-dt*1.1);if(health<=0){gameOver=true;say('Alex se quedó sin fuerzas. Busca comida para mantenerte.');}}else if(hunger>80&&health<100){health=Math.min(100,health+dt*.12);}if(Math.floor(now/500)!==Math.floor((now-dt*1000)/500))updateHud();
 // Olas suaves con desplazamiento de vértices de baja resolución.
 const waterPos=oceanGeo.attributes.position;for(let i=0;i<waterPos.count;i++){const x=oceanBase[i*3],y=oceanBase[i*3+1];waterPos.setZ(i,oceanBase[i*3+2]+Math.sin(x*.075+t*1.25)*.075+Math.cos(y*.09+t*.9)*.055);}waterPos.needsUpdate=true;oceanGeo.computeVertexNormals();
 for(const sw of swayObjects){sw.obj.rotation.z=Math.sin(t*sw.speed)*sw.amp;sw.obj.rotation.x=Math.cos(t*sw.speed*.8)*sw.amp*.45;}
