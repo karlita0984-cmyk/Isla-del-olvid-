@@ -650,7 +650,17 @@ for(const a of animalAnimations){
  a.tail.rotation.y=Math.sin(t*15+a.phase)*.72;
  a.obj.rotation.z=Math.sin(t*5+a.phase)*.06;
  }
-if(inMountainDungeon&&activeDungeonId!==null){const st=dungeonStates[activeDungeonId];if(st&&!st.bossDefeated){st.boss.rotation.y+=dt*.38;st.boss.position.y=.55+Math.sin(t*2.2)*.08;for(const m of st.minions){if(!m.dead){m.obj.rotation.y+=dt*.25;m.obj.position.y=.55+Math.sin(t*2.8+m.phase)*.05;}}const d=Math.hypot(player.position.x-st.baseX,player.position.z+42.2);if(d<4.2&&now>st.nextAttack){st.nextAttack=now+2500;health=Math.max(0,health-(activeDungeonId===4?18:5+activeDungeonId*1.5));updateHud();say(st.cfg.boss+' te golpeó. ¡Muévete para esquivar!');if(health<=0)gameOver=true;}}}
+if(inMountainDungeon&&activeDungeonId!==null){const st=dungeonStates[activeDungeonId];if(st&&!st.bossDefeated){
+ const bossDx=player.position.x-st.baseX,bossDz=player.position.z+42.2,bossDist=Math.hypot(bossDx,bossDz);
+ st.boss.rotation.y=Math.atan2(bossDx,bossDz);st.boss.position.y=.55+Math.sin(t*2.2)*.11;
+ for(const m of st.minions){if(m.dead)continue;
+  const dx=player.position.x-m.obj.position.x,dz=player.position.z-m.obj.position.z,dist=Math.hypot(dx,dz);
+  if(dist<13&&dist>1.35){const step=Math.min(dt*1.65,dist-1.25);m.obj.position.x+=dx/(dist||1)*step;m.obj.position.z+=dz/(dist||1)*step;m.obj.rotation.y=Math.atan2(dx,dz);}
+  m.obj.position.y=.55+Math.sin(t*3.2+m.phase)*.075;
+  if(dist<1.9&&now>(m.nextAttack||0)){m.nextAttack=now+1850;health=Math.max(0,health-(4+activeDungeonId*1.1));player.position.x-=dx/(dist||1)*.7;player.position.z-=dz/(dist||1)*.7;updateHud();say('¡Un guardián te alcanzó! Esquiva y contraataca.');if(health<=0)gameOver=true;}
+ }
+ if(bossDist<4.2&&now>st.nextAttack){st.nextAttack=now+2500;health=Math.max(0,health-(activeDungeonId===4?18:5+activeDungeonId*1.5));player.position.x+=bossDx/(bossDist||1)*.55;player.position.z+=bossDz/(bossDist||1)*.55;updateHud();say(st.cfg.boss+' te golpeó. ¡Muévete para esquivar!');if(health<=0)gameOver=true;}
+}}
 hunger=Math.max(0,hunger-dt*.035);if(hunger<=0&&!gameOver){health=Math.max(0,health-dt*1.1);if(health<=0){gameOver=true;say('Alex se quedó sin fuerzas. Busca comida para mantenerte.');}}else if(hunger>80&&health<100){health=Math.min(100,health+dt*.12);}if(Math.floor(now/500)!==Math.floor((now-dt*1000)/500))updateHud();
 // Olas suaves con desplazamiento de vértices de baja resolución.
 const waterPos=oceanGeo.attributes.position;for(let i=0;i<waterPos.count;i++){const x=oceanBase[i*3],y=oceanBase[i*3+1];waterPos.setZ(i,oceanBase[i*3+2]+Math.sin(x*.075+t*1.25)*.075+Math.cos(y*.09+t*.9)*.055);}waterPos.needsUpdate=true;oceanGeo.computeVertexNormals();
