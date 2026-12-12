@@ -274,6 +274,25 @@ for(const cfg of dungeonConfigs){
  for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,7),wallMat);horn.position.set(side*.48,3.5,.18);horn.rotation.z=side*-.35;boss.add(horn);const eye=new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),eyeMat);eye.position.set(side*.27,2.9,.82);boss.add(eye);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.75,4,8),bossMat);arm.position.set(side*1.12,1.65,.08);arm.rotation.z=side*.28;boss.add(arm);}
  for(let i=0;i<4;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.18,.65,6),wallMat);spike.position.set((i-1.5)*.42,2.45,-.55);spike.rotation.x=-.35;boss.add(spike);}
  boss.position.set(baseX,.55,-42.2);boss.traverse(o=>{if(o.isMesh)o.castShadow=true});group.add(boss);
+ // Identidad visual propia: cada mazmorra recibe relieves y materiales ligados a su isla.
+ const detailMat=mat(cfg.id===0?0x69736f:cfg.id===1?0x315d3b:cfg.id===2?0x777f83:cfg.id===3?0xb98c50:cfg.id===4?0x71372d:cfg.id===5?0x88785f:0x9bcbd3);
+ const glowMat=new THREE.MeshStandardMaterial({color:cfg.color,emissive:cfg.color,emissiveIntensity:cfg.id===4?.95:.42,roughness:.42});
+ const addDetail=(geo,x,y,z,sx=1,sy=1,sz=1,material=detailMat)=>{const o=new THREE.Mesh(geo,material);o.position.set(baseX+x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=(cfg.id+1)*.31;o.castShadow=true;o.receiveShadow=true;group.add(o);return o;};
+ if(cfg.id===0){
+  for(let i=0;i<9;i++){const x=-8+(i%3)*8,z=-5-Math.floor(i/3)*17;addDetail(new THREE.ConeGeometry(.48+(i%2)*.22,2.4+(i%3)*.55,6),x,5.1,z,1,1,1,detailMat);}
+ }else if(cfg.id===1){
+  for(let i=0;i<8;i++){const x=-8+(i%4)*5.3,z=-6-Math.floor(i/4)*27;addDetail(new THREE.CylinderGeometry(.12,.2,4.4,7),x,2.2,z,1,1,1,detailMat);for(let j=0;j<3;j++)addDetail(new THREE.DodecahedronGeometry(.62,0),x+(j-1)*.42,3.4+j*.48,z,.9,.55,1,glowMat);}
+ }else if(cfg.id===2){
+  for(let i=0;i<6;i++){const x=-8+(i%3)*8,z=-7-Math.floor(i/3)*25;const p=addDetail(new THREE.BoxGeometry(1.15,4.6,1.1),x,2.3,z,1,1,1,detailMat);p.rotation.z=(i%2?.12:-.12);addDetail(new THREE.OctahedronGeometry(.58,0),x,4.9,z,1,1.2,1,glowMat);}
+ }else if(cfg.id===3){
+  for(let i=0;i<6;i++){const x=-8+(i%3)*8,z=-7-Math.floor(i/3)*25;addDetail(new THREE.CylinderGeometry(.72,.9,3.8,5),x,1.9,z,1,1,1,detailMat);addDetail(new THREE.TorusGeometry(.83,.12,6,12),x,3.25,z,1,1,1,glowMat);}
+ }else if(cfg.id===4){
+  for(let i=0;i<12;i++){const x=-8+(i%4)*5.3,z=-5-Math.floor(i/4)*17;addDetail(new THREE.ConeGeometry(.55+(i%3)*.18,2.5+(i%4)*.5,5),x,1.1,z,1,1,1,detailMat);if(i%2===0)addDetail(new THREE.OctahedronGeometry(.38,0),x,2.8,z,.8,1.5,.8,glowMat);}
+ }else if(cfg.id===5){
+  for(let i=0;i<8;i++){const x=-8+(i%4)*5.3,z=-6-Math.floor(i/4)*27;const p=addDetail(new THREE.BoxGeometry(1.25,3.7,.8),x,1.85,z,1,1,1,detailMat);p.rotation.z=(i%2?.08:-.08);addDetail(new THREE.BoxGeometry(1.5,.16,1.05),x,3.55,z,1,1,1,glowMat);}
+ }else{
+  for(let i=0;i<10;i++){const x=-8+(i%5)*4,z=-5-Math.floor(i/5)*30;addDetail(new THREE.OctahedronGeometry(.7,0),x,1.9,z,.7,2.5,.7,glowMat);}
+ }
  const minions=[];
  for(let mi=0;mi<2;mi++){const enemy=new THREE.Group(),em=mat(cfg.id===4?0x9d3f2c:cfg.color),ed=mat(0x252321);const eb=new THREE.Mesh(new THREE.SphereGeometry(.58,10,8),em);eb.scale.set(1,.95,.8);eb.position.y=.85;enemy.add(eb);const eh=new THREE.Mesh(new THREE.SphereGeometry(.34,9,7),em);eh.position.set(0,1.55,.18);enemy.add(eh);for(const side of [-1,1]){const ee=new THREE.Mesh(new THREE.SphereGeometry(.07,7,6),new THREE.MeshBasicMaterial({color:0xffd16c}));ee.position.set(side*.14,1.58,.48);enemy.add(ee);}enemy.position.set(baseX+(mi===0?-4.2:4.2),.55,-20.4);enemy.traverse(o=>{if(o.isMesh)o.castShadow=true});group.add(enemy);minions.push({obj:enemy,hp:2,dead:false,phase:mi*2});}
  const exitRing=new THREE.Mesh(new THREE.TorusGeometry(.95,.13,8,24),new THREE.MeshBasicMaterial({color:0x74e2cf}));exitRing.position.set(baseX,1.1,7.6);group.add(exitRing);
@@ -290,7 +309,7 @@ function enterDungeon(id){
  if(id===4&&completedDungeonIds.size<6){say('El volcán sigue sellado. Primero derrota a los seis guardianes.');return;}
  if(id===0&&!dungeonOpen){say('El sello de la montaña está cerrado. Busca la Piedra del Recuerdo.');return;}
  activeDungeonId=id;inMountainDungeon=true;st.group.visible=true;sky.visible=false;returnPosition.copy(player.position);player.position.set(st.baseX,.55,6.2);player.rotation.y=0;camAngle=0;
- say(st.cfg.name+': activa las tres runas, abre el cofre y vence a '+st.cfg.boss+'.');
+ say(st.cfg.name+': activa los tres resonadores, abre el cofre y vence a '+st.cfg.boss+'.');
 }
 
 
@@ -429,7 +448,7 @@ function interact(){
  if(n.type==='dungeonSwitch'){
   const st=dungeonStates[activeDungeonId],sw=st.switches[n.index];sw.activated=true;sw.orb.material=new THREE.MeshStandardMaterial({color:st.cfg.color,emissive:st.cfg.color,emissiveIntensity:1.2});
   if(st.switches.every(q=>q.activated)){st.puzzleSolved=true;st.gate1.visible=false;say('¡Acertijo resuelto! Se abrió el paso a la segunda sala.');}
-  else say('Runa activada. Faltan '+(3-st.switches.filter(q=>q.activated).length)+'.');
+  else say('Resonador activado. Faltan '+(3-st.switches.filter(q=>q.activated).length)+'.');
   return;
  }
  if(n.type==='dungeonChest'){
