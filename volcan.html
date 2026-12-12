@@ -407,6 +407,7 @@ function nearest(){
   let sw=null,sd=2.6;for(let i=0;i<st.switches.length;i++){const q=st.switches[i],d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(!q.activated&&d<sd){sw={type:'dungeonSwitch',index:i};sd=d;}}
   if(sw)return sw;
   for(const m of st.minions){if(!m.dead&&Math.hypot(player.position.x-m.obj.position.x,player.position.z-m.obj.position.z)<3.5)return {type:'dungeonEnemy'};}
+  if(!st.chestOpened&&st.puzzleSolved&&Math.hypot(player.position.x-st.baseX,player.position.z+20)<2.8)return {type:'dungeonChestLocked'};
   if(!st.bossDefeated&&Math.hypot(player.position.x-st.baseX,player.position.z+42.2)<3.8)return {type:'dungeonBoss'};
   return null;
  }
@@ -434,7 +435,9 @@ function interact(){
  if(n.type==='dungeonChest'){
   const st=dungeonStates[activeDungeonId];st.chestOpened=true;st.chest.visible=false;st.gate2.visible=false;const rw=st.cfg.reward;woodCount+=rw[0];stoneCount+=rw[1];foodCount+=rw[2];updateHud();say('¡Cofre abierto! +'+rw[0]+' madera, +'+rw[1]+' piedra y +'+rw[2]+' comida. ¡El jefe te espera!');return;
  }
- if(n.type==='dungeonBoss'){say('¡Es el jefe de esta mazmorra! Usa ATACAR con tu lanza o hacha.');return;}
+ if(n.type==='dungeonEnemy'){say('Un guardián protege el cofre. Usa ATACAR para vencerlo.');return;}
+ if(n.type==='dungeonChestLocked'){say('El cofre está protegido por los guardianes de esta sala. Derrótalos primero.');return;}
+ if(n.type==='dungeonBoss'){say('¡Es el jefe de esta mazmorra! Usa ATACAR con tu equipo.');return;}
  if(n.type==='dungeonExit'){
   const st=dungeonStates[activeDungeonId];if(!st.bossDefeated){say('La salida sigue sellada. Primero derrota a '+st.cfg.boss+'.');return;}
   st.group.visible=false;inMountainDungeon=false;activeDungeonId=null;sky.visible=true;player.position.copy(returnPosition);say('Mazmorra superada. Regresaste a la isla.');return;
@@ -458,6 +461,7 @@ function attackAnimal(){
    for(const m of st.minions){if(m.dead)continue;const dx=m.obj.position.x-player.position.x,dz=m.obj.position.z-player.position.z,d=Math.hypot(dx,dz),facing=(dx*Math.sin(player.rotation.y)+dz*Math.cos(player.rotation.y))/(d||1);if(d<best&&facing>.05){target=m;best=d;}}
    if(target){target.hp--;if(target.hp<=0){target.dead=true;target.obj.visible=false;say('¡Centinela derrotado! Queda '+st.minions.filter(m=>!m.dead).length+' guardián(es) en esta sala.');}else say('Golpeaste a un guardián. Le queda '+target.hp+' de vida.');return;}
    if(!st.bossDefeated){
+    if(!st.chestOpened){say('Primero derrota a los guardianes y abre el cofre de la segunda sala.');return;}
     const dx=st.baseX-player.position.x,dz=-42.2-player.position.z,d=Math.hypot(dx,dz),facing=(dx*Math.sin(player.rotation.y)+dz*Math.cos(player.rotation.y))/(d||1);
     if(d<3.8&&facing>.05){st.bossHp=Math.max(0,st.bossHp-1);if(st.bossHp<=0){st.bossDefeated=true;st.boss.visible=false;completedDungeonIds.add(st.cfg.islandId);const rw=st.cfg.reward;woodCount+=Math.max(1,Math.floor(rw[0]/2));stoneCount+=Math.max(1,Math.floor(rw[1]/2));foodCount+=Math.max(1,Math.floor(rw[2]/2));updateHud();refreshIslandLocks();say('¡Derrotaste a '+st.cfg.boss+'! La salida está abierta.');if(st.cfg.final)say('¡Has vencido al Señor de magma y completado la aventura de Isla del Olvido!');}
      else say(st.cfg.boss+' · vida: '+st.bossHp+'/'+st.cfg.hp+'. ¡Sigue atacando!');return;}
